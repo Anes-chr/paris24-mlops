@@ -1,0 +1,474 @@
+{
+  "medals": {
+    "model_name": "Ridge",
+    "model_version": "v1",
+    "bundle_path": "models\\medals_bundle.joblib",
+    "global_shap_path": "reports\\medals_shap_summary.png",
+    "metrics": {
+      "cv_mae": 1.4505562625771349,
+      "cv_mae_std": 0.449060738322409,
+      "cv_rmse": 2.8899139229270565,
+      "cv_rmse_std": 1.0742295477650825,
+      "cv_spearman": 0.811305884126124,
+      "cv_r2": 0.9585788347046849,
+      "pi90_coverage": 0.7766990291262136,
+      "pi90_mean_width": 7.318642829156722,
+      "n_splits": 5,
+      "n_samples": 206
+    },
+    "benchmark_results": [
+      {
+        "model_key": "ridge",
+        "model_name": "Ridge",
+        "params": {
+          "alpha": 10.0
+        },
+        "cv_mae": 1.4505562625771349,
+        "cv_mae_std": 0.449060738322409,
+        "cv_rmse": 2.8899139229270565,
+        "cv_rmse_std": 1.0742295477650825,
+        "cv_spearman": 0.811305884126124,
+        "cv_r2": 0.9585788347046849,
+        "n_splits": 5,
+        "n_samples": 206
+      },
+      {
+        "model_key": "xgboost_poisson",
+        "model_name": "XGBRegressor(poisson-tuned)",
+        "params": {
+          "colsample_bytree": 0.9681699620168004,
+          "learning_rate": 0.07050594209669953,
+          "max_depth": 5,
+          "min_child_weight": 3.3715066597164363,
+          "n_estimators": 500,
+          "reg_lambda": 2.3660836572923927,
+          "subsample": 0.7406383644886829
+        },
+        "cv_mae": 1.8397376913966124,
+        "cv_mae_std": 0.6789132224071379,
+        "cv_rmse": 5.208655966201045,
+        "cv_rmse_std": 2.4010881307477043,
+        "cv_spearman": 0.8218819426060556,
+        "cv_r2": 0.8654437596042501,
+        "n_splits": 5,
+        "n_samples": 206
+      },
+      {
+        "model_key": "xgboost_poisson",
+        "model_name": "XGBRegressor(poisson)",
+        "params": {
+          "n_estimators": 260,
+          "learning_rate": 0.04,
+          "max_depth": 3,
+          "min_child_weight": 2.0
+        },
+        "cv_mae": 1.971704595496209,
+        "cv_mae_std": 0.7165796464538413,
+        "cv_rmse": 5.907807224446963,
+        "cv_rmse_std": 2.7944658340880455,
+        "cv_spearman": 0.8280967132950248,
+        "cv_r2": 0.8268967869415116,
+        "n_splits": 5,
+        "n_samples": 206
+      },
+      {
+        "model_key": "catboost",
+        "model_name": "CatBoostRegressor",
+        "params": {
+          "iterations": 400,
+          "depth": 4,
+          "learning_rate": 0.04,
+          "loss_function": "RMSE"
+        },
+        "cv_mae": 1.9955015628206043,
+        "cv_mae_std": 0.6910823562129583,
+        "cv_rmse": 5.927862469482828,
+        "cv_rmse_std": 2.775639431808998,
+        "cv_spearman": 0.8169373599581949,
+        "cv_r2": 0.8257195244505605,
+        "n_splits": 5,
+        "n_samples": 206
+      },
+      {
+        "model_key": "lightgbm",
+        "model_name": "LGBMRegressor",
+        "params": {
+          "objective": "poisson",
+          "n_estimators": 260,
+          "learning_rate": 0.04,
+          "num_leaves": 12,
+          "max_depth": 4
+        },
+        "cv_mae": 2.0483974986725433,
+        "cv_mae_std": 0.5286104915073258,
+        "cv_rmse": 5.980439493663889,
+        "cv_rmse_std": 2.554685423891473,
+        "cv_spearman": 0.8231986082168699,
+        "cv_r2": 0.8226142618095331,
+        "n_splits": 5,
+        "n_samples": 206
+      },
+      {
+        "model_key": "poisson_regressor",
+        "model_name": "PoissonRegressor",
+        "params": {
+          "alpha": 0.5
+        },
+        "cv_mae": 2.8401948453122934,
+        "cv_mae_std": 1.7325305289790265,
+        "cv_rmse": 9.002905584899626,
+        "cv_rmse_std": 6.098004803407877,
+        "cv_spearman": 0.7729436866136069,
+        "cv_r2": 0.598007556669055,
+        "n_splits": 5,
+        "n_samples": 206
+      }
+    ],
+    "feature_cols": [
+      "n_athletes",
+      "n_events_entered",
+      "n_disciplines",
+      "n_coaches",
+      "coach_athlete_ratio",
+      "female_share",
+      "mean_age",
+      "is_host",
+      "hist_medals_last3_avg",
+      "hist_gold_share",
+      "hist_appearances",
+      "hist_events_avg",
+      "continent"
+    ],
+    "wandb_url": "https://forge.coreweave.com/wandb/chanmed002-esi-sba/paris24-mlops/runs/21e7lyq4",
+    "sweep_url": "https://forge.coreweave.com/wandb/chanmed002-esi-sba/paris24-mlops/sweeps/03rri15h",
+    "artifact_name": "paris24-medals-model",
+    "top_overperformers": [
+      {
+        "country_code": "USA",
+        "country": "United States",
+        "iso3": "USA",
+        "continent": "Americas",
+        "n_athletes": 619,
+        "n_events_entered": 235,
+        "is_host": 0,
+        "actual_medals": 126.0,
+        "predicted_medals": 110.37,
+        "q05": 6.19,
+        "q95": 110.37,
+        "residual": 15.63,
+        "in_interval": false,
+        "expected_rank": 1,
+        "actual_rank": 1,
+        "rank_diff": 0
+      },
+      {
+        "country_code": "NED",
+        "country": "Netherlands",
+        "iso3": "NLD",
+        "continent": "Europe",
+        "n_athletes": 290,
+        "n_events_entered": 133,
+        "is_host": 0,
+        "actual_medals": 34.0,
+        "predicted_medals": 24.01,
+        "q05": 4.12,
+        "q95": 24.64,
+        "residual": 9.99,
+        "in_interval": false,
+        "expected_rank": 13,
+        "actual_rank": 8,
+        "rank_diff": 5
+      },
+      {
+        "country_code": "FRA",
+        "country": "France",
+        "iso3": "FRA",
+        "continent": "Europe",
+        "n_athletes": 601,
+        "n_events_entered": 224,
+        "is_host": 1,
+        "actual_medals": 64.0,
+        "predicted_medals": 55.57,
+        "q05": 6.09,
+        "q95": 73.73,
+        "residual": 8.43,
+        "in_interval": true,
+        "expected_rank": 4,
+        "actual_rank": 4,
+        "rank_diff": 0
+      },
+      {
+        "country_code": "AUS",
+        "country": "Australia",
+        "iso3": "AUS",
+        "continent": "Oceania",
+        "n_athletes": 475,
+        "n_events_entered": 206,
+        "is_host": 0,
+        "actual_medals": 53.0,
+        "predicted_medals": 46.92,
+        "q05": 2.87,
+        "q95": 115.06,
+        "residual": 6.08,
+        "in_interval": true,
+        "expected_rank": 6,
+        "actual_rank": 5,
+        "rank_diff": 1
+      },
+      {
+        "country_code": "CHN",
+        "country": "China",
+        "iso3": "CHN",
+        "continent": "Asia",
+        "n_athletes": 398,
+        "n_events_entered": 211,
+        "is_host": 0,
+        "actual_medals": 91.0,
+        "predicted_medals": 85.06,
+        "q05": 6.51,
+        "q95": 102.81,
+        "residual": 5.94,
+        "in_interval": true,
+        "expected_rank": 2,
+        "actual_rank": 2,
+        "rank_diff": 0
+      }
+    ],
+    "top_underperformers": [
+      {
+        "country_code": "GER",
+        "country": "Germany",
+        "iso3": "DEU",
+        "continent": "Europe",
+        "n_athletes": 457,
+        "n_events_entered": 196,
+        "is_host": 0,
+        "actual_medals": 33.0,
+        "predicted_medals": 50.22,
+        "q05": 5.99,
+        "q95": 76.93,
+        "residual": -17.22,
+        "in_interval": true,
+        "expected_rank": 5,
+        "actual_rank": 9,
+        "rank_diff": -4
+      },
+      {
+        "country_code": "ESP",
+        "country": "Spain",
+        "iso3": "ESP",
+        "continent": "Europe",
+        "n_athletes": 401,
+        "n_events_entered": 151,
+        "is_host": 0,
+        "actual_medals": 18.0,
+        "predicted_medals": 33.64,
+        "q05": 5.6,
+        "q95": 56.49,
+        "residual": -15.64,
+        "in_interval": true,
+        "expected_rank": 9,
+        "actual_rank": 15,
+        "rank_diff": -6
+      },
+      {
+        "country_code": "UKR",
+        "country": "Ukraine",
+        "iso3": "UKR",
+        "continent": "Europe",
+        "n_athletes": 141,
+        "n_events_entered": 101,
+        "is_host": 0,
+        "actual_medals": 12.0,
+        "predicted_medals": 19.06,
+        "q05": 5.01,
+        "q95": 40.9,
+        "residual": -7.06,
+        "in_interval": true,
+        "expected_rank": 14,
+        "actual_rank": 17,
+        "rank_diff": -3
+      },
+      {
+        "country_code": "KAZ",
+        "country": "Kazakhstan",
+        "iso3": "KAZ",
+        "continent": "Asia",
+        "n_athletes": 79,
+        "n_events_entered": 83,
+        "is_host": 0,
+        "actual_medals": 7.0,
+        "predicted_medals": 14.01,
+        "q05": 4.42,
+        "q95": 14.01,
+        "residual": -7.01,
+        "in_interval": true,
+        "expected_rank": 18,
+        "actual_rank": 30,
+        "rank_diff": -12
+      },
+      {
+        "country_code": "POL",
+        "country": "Poland",
+        "iso3": "POL",
+        "continent": "Europe",
+        "n_athletes": 226,
+        "n_events_entered": 134,
+        "is_host": 0,
+        "actual_medals": 10.0,
+        "predicted_medals": 15.86,
+        "q05": 3.29,
+        "q95": 16.3,
+        "residual": -5.86,
+        "in_interval": true,
+        "expected_rank": 17,
+        "actual_rank": 21,
+        "rank_diff": -4
+      }
+    ],
+    "promotion_gate": {
+      "promote": true,
+      "reason": "No existing production baseline for 'cv_mae'; bootstrapping candidate",
+      "primary": "cv_mae",
+      "lower_is_better": true,
+      "candidate_value": 1.4505562625771349,
+      "prod_value": null,
+      "delta": null
+    }
+  },
+  "archetype": {
+    "model_name": "LGBMClassifier",
+    "model_version": "v1",
+    "bundle_path": "models\\archetype_bundle.joblib",
+    "metrics": {
+      "eval_split": "Rio 2016 temporal holdout",
+      "hist_cv_macro_f1": 0.3087185628137716,
+      "macro_f1": 0.29316094532281123,
+      "weighted_f1": 0.31333512976241357,
+      "accuracy": 0.29554581964220517,
+      "top3_accuracy": 0.6501460387002556,
+      "log_loss": 1.8594195728502156,
+      "class_names": [
+        "Aquatics",
+        "Athletics",
+        "Ball/Court Team",
+        "Combat",
+        "Cycling",
+        "Gymnastics",
+        "Precision/Target",
+        "Racket",
+        "Rowing/Paddling/Sailing",
+        "Strength/Weightlifting"
+      ],
+      "n_train": 74191,
+      "n_test": 10956,
+      "n_full_hist_refit": 85147,
+      "n_classes": 10,
+      "paris2024_sanity": {
+        "n_samples": 316,
+        "families": [
+          "Ball/Court Team"
+        ],
+        "note": "Paris 2024 dataset reports non-zero height and weight for 316 athletes, all in ['Ball/Court Team']. Multi-class evaluation uses Rio 2016 temporal holdout (10 sport families); Paris 2024 is reported as an external sanity check.",
+        "top1_accuracy": 0.09177215189873418,
+        "top3_accuracy": 0.6329113924050633,
+        "mean_true_class_prob": 0.14827357634110155
+      }
+    },
+    "benchmark_results": [
+      {
+        "model_key": "lightgbm",
+        "model_name": "LGBMClassifier",
+        "hist_cv_macro_f1": 0.3087185628137716,
+        "macro_f1": 0.29316094532281123,
+        "weighted_f1": 0.31333512976241357,
+        "accuracy": 0.29554581964220517,
+        "top3_accuracy": 0.6501460387002556,
+        "log_loss": 1.8594195728502156
+      },
+      {
+        "model_key": "catboost",
+        "model_name": "CatBoostClassifier",
+        "hist_cv_macro_f1": 0.3045581922422578,
+        "macro_f1": 0.28868852727691874,
+        "weighted_f1": 0.3107437282962099,
+        "accuracy": 0.29262504563709385,
+        "top3_accuracy": 0.6456736035049289,
+        "log_loss": 1.8529152924267691
+      },
+      {
+        "model_key": "logistic_regression",
+        "model_name": "LogisticRegression",
+        "hist_cv_macro_f1": 0.2382858673636298,
+        "macro_f1": 0.23700359355414444,
+        "weighted_f1": 0.2299997543996327,
+        "accuracy": 0.23201898503103321,
+        "top3_accuracy": 0.5843373493975904,
+        "log_loss": 2.023815835637597
+      }
+    ],
+    "class_names": [
+      "Aquatics",
+      "Athletics",
+      "Ball/Court Team",
+      "Combat",
+      "Cycling",
+      "Gymnastics",
+      "Precision/Target",
+      "Racket",
+      "Rowing/Paddling/Sailing",
+      "Strength/Weightlifting"
+    ],
+    "n_twins": 316,
+    "nn_feature_cols": [
+      "age",
+      "height_cm",
+      "weight_kg",
+      "bmi",
+      "ponderal_index",
+      "sex_num"
+    ],
+    "twins_scope_note": "Paris 2024 dataset reports non-zero height and weight for 316 athletes, all in ['Ball/Court Team']. Multi-class evaluation uses Rio 2016 temporal holdout (10 sport families); Paris 2024 is reported as an external sanity check.",
+    "wandb_url": "https://forge.coreweave.com/wandb/chanmed002-esi-sba/paris24-mlops/runs/d1x3sqqc",
+    "artifact_name": "paris24-archetype-model"
+  },
+  "clusters": {
+    "k": 3,
+    "silhouette": 0.26520962488512273,
+    "silhouette_scores": {
+      "3": 0.26520962488512273,
+      "4": 0.2499035269539905,
+      "5": 0.21148882945156044,
+      "6": 0.22168109006354247
+    },
+    "pca_explained_variance": [
+      0.5612372818690184,
+      0.11047724333024281
+    ],
+    "cluster_names": {
+      "0": "Small Delegations (median 5 athletes, 3 sports)",
+      "1": "Mid-Size Delegations (median 26 athletes, 9 sports)",
+      "2": "Multi-Sport Powers (median 143 athletes, 10.3 hist medals)"
+    },
+    "cluster_sizes": {
+      "0": 103,
+      "1": 64,
+      "2": 39
+    },
+    "feature_cols": [
+      "n_athletes",
+      "n_events_entered",
+      "n_disciplines",
+      "hist_medals_last3_avg",
+      "hist_events_avg",
+      "female_share",
+      "mean_age",
+      "coach_athlete_ratio",
+      "hist_gold_share",
+      "hist_appearances"
+    ],
+    "bundle_path": "models\\clusters_bundle.joblib",
+    "wandb_url": "https://forge.coreweave.com/wandb/chanmed002-esi-sba/paris24-mlops/runs/2erbhi0r",
+    "artifact_name": "paris24-noc-clusters"
+  }
+}
