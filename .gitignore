@@ -1,0 +1,28 @@
+# Environment and secrets
+.venv/
+.env
+.env.*
+!.env.example
+
+# Raw datasets (downloaded via src/data/ingest.py)
+data/raw/
+
+# Tracking, logs, caches
+wandb/
+logs/
+reports/alerts/
+models/challenger_*.joblib
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Keep small processed parquet files and summary reports tracked for reproducibility.
+# Uncomment data/processed/ below if the repo should not store parquet artifacts.
+# data/processed/
+
+# OS files
+Thumbs.db
+.DS_Store

@@ -1,0 +1,52 @@
+project:
+  name: paris24-mlops
+  reference_date: "2024-07-26"
+
+paths:
+  raw_dir: data/raw
+  raw_paris2024_dir: data/raw/paris2024
+  raw_history_dir: data/raw/history
+  manifest_path: data/raw/manifest.json
+  processed_dir: data/processed
+  models_dir: models
+  reports_dir: reports
+  alerts_dir: reports/alerts
+  data_quality_report: reports/data_quality.json
+  ml_metrics_report: reports/ml_metrics.json
+  inference_log_path: logs/inference_log.jsonl
+
+datasets:
+  paris2024_kaggle: piterfm/paris-2024-olympic-summer-games
+  history_kaggle: heesoo37/120-years-of-olympic-history-athletes-and-results
+  history_cache_dir: "C:/Users/Anes-Chr/.cache/kagglehub/datasets/heesoo37/120-years-of-olympic-history-athletes-and-results/versions/2"
+  history_cutoff_year: 2016
+
+wandb:
+  project: paris24-mlops
+  entity: null
+  raw_artifact: paris24-raw
+  processed_artifact: paris24-processed
+  medals_model_artifact: paris24-medals-model
+  archetype_model_artifact: paris24-archetype-model
+  clusters_model_artifact: paris24-clusters-model
+
+drift:
+  psi_warn: 0.15
+  psi_alert: 0.25
+  mae_degrade_ratio: 1.15
+  ks_alpha: 0.05
+  smoothing_eps: 0.0001
+
+alerts:
+  smtp_host: ""
+  smtp_port: 587
+  use_tls: true
+  from_env_user: SMTP_USER
+  from_env_password: SMTP_PASSWORD
+  from_env_host: SMTP_HOST
+  from_env_port: SMTP_PORT
+  to_env: ALERT_TO_EMAIL
+
+app:
+  server_name: 0.0.0.0
+  server_port: 7860
