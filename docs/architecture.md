@@ -24,8 +24,9 @@ Mini_project/
 ├── models/                       # Serialized joblib bundles loaded once by app.py
 ├── reports/                      # data_quality.json, ml_metrics.json, PNGs, alerts/
 ├── tests/                        # 27 pytest tests (data, ML, drift, alerts, UI charts)
-├── scripts/                      # demo_script.md, deploy_hf.py
-├── docs/                         # architecture.md, model_card.md, defense_guide.md
+├── docs/                         # architecture.md, model_card.md
+├── report/                       # Paris24_MLOps_Report.tex, .pdf, figures/
+├── scripts/                      # deploy_hf.py
 └── .github/workflows/            # ci.yml, deploy_hf.yml, monitor_and_retrain.yml
 ```
 
@@ -89,7 +90,7 @@ Weekly cron (.github/workflows/monitor_and_retrain.yml) or manual CLI:
          -> Render .eml + .html and send via SMTP (or SAVED_DRY_RUN)
 ```
 
-In our verified simulated drift test (`--simulate-drift --dry-run-email`), `11/12` numeric features drifted (`max_psi = 9.235`; `is_host` stayed `0.0`), the challenger `LGBMRegressor_challenger` (`cv_mae = 1.9995`) lost to production `Ridge` (`cv_mae = 1.4506`, `delta = +0.5489`), so the promotion gate rejected promotion and left `models/medals_bundle.joblib` untouched.
+In the simulated drift test (`--simulate-drift --dry-run-email`), `11/12` numeric features drifted (`max_psi = 9.235`; `is_host` stayed `0.0`), the challenger `LGBMRegressor_challenger` (`cv_mae = 1.9995`) lost to production `Ridge` (`cv_mae = 1.4506`, `delta = +0.5489`), so the promotion gate rejected promotion and left `models/medals_bundle.joblib` untouched. Live SMTP delivery was verified via `smtp.gmail.com:587` (STARTTLS), returning `status: SENT` to `ma.chouari@esi-sba.dz`.
 
 ## 5. Design Tradeoffs
 
