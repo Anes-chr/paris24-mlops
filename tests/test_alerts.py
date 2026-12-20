@@ -82,6 +82,7 @@ def test_mocked_smtp_verifies_tls_headers_and_html_body(tmp_path: Path, monkeypa
 
     sent_msg = mock_smtp.send_message.call_args.args[0]
     assert sent_msg["Subject"] == "Paris24 Live SMTP Test"
+    assert "Olympics Analytics & MLOps" in sent_msg["From"]
     assert "ops@example.com" in sent_msg["To"]
 
     html_part = sent_msg.get_body(preferencelist=("html",))

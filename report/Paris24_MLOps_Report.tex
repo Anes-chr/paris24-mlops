@@ -53,7 +53,7 @@
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\color{SlateGray}Paris 2024 Olympics Analytics \& MLOps Report}
+\fancyhead[L]{\small\color{SlateGray}Olympics Analytics \& MLOps (1896--2024)}
 \fancyhead[R]{\small\color{SlateGray}2CS IASD, ESI-SBA}
 \fancyfoot[L]{\small\color{SlateGray}\FooterAuthors}
 \fancyfoot[R]{\small\color{SlateGray}Page \thepage\ of \pageref{LastPage}}
@@ -61,7 +61,7 @@
 \renewcommand{\footrulewidth}{0.4pt}
 
 \hypersetup{
-  pdftitle={Paris 2024 Olympics Analytics and MLOps Platform},
+  pdftitle={Olympics Analytics and MLOps Platform (1896-2024)},
   pdfauthor={\AuthorName},
   pdfsubject={Software Engineering for Data Science (2CS IASD), ESI-SBA},
 }
@@ -85,8 +85,8 @@
   \color{NavyBlue}\rule{\textwidth}{2pt}\color{black}
   \vspace{0.45cm}
 
-  {\Huge\bfseries\color{NavyBlue} Paris 2024 Olympics\\Analytics \& MLOps Platform}\\[10pt]
-  {\Large\bfseries End-to-End Descriptive Analytics, Explainable Machine Learning, and Automated Drift Monitoring}\\[8pt]
+  {\Huge\bfseries\color{NavyBlue} Olympics Analytics\\\& MLOps Platform (1896--2024)}\\[10pt]
+  {\Large\bfseries 128 Years of Olympic History Paired with Audited Paris 2024 Data, Explainable ML, and Automated Drift Monitoring}\\[8pt]
   {\normalsize\color{SlateGray} Software Engineering for Data Science (SEDS) Technical Project Report}
 
   \vspace{0.45cm}
@@ -108,7 +108,7 @@
 \textbf{W\&B Project:} & \url{\WandbURL}\ (Public) \\
 \textbf{Live App (Railway):} & \url{\LiveURL} \\
 \textbf{HF Space Portal:} & \url{\HFSpaceURL} \\
-\textbf{Datasets:} & Paris 2024 Summer Olympics (Kaggle) + 120 Years of Olympic History (Kaggle, through 2016) \\
+\textbf{Datasets:} & 120 Years of Olympic History (1896--2016) + Paris 2024 Summer Olympics (Kaggle) \\
 \textbf{Deployment:} & Dockerized Gradio App on Railway, GitHub Actions CI/CD, Live SMTP Alerting \\
 \end{tabularx}
 \end{center}
@@ -120,7 +120,7 @@
 % =========================================================================
 \begin{tcolorbox}[colback=SoftBg,colframe=NavyBlue,arc=3pt,boxrule=0.9pt,left=10pt,right=10pt,top=8pt,bottom=8pt,title={\textbf{Abstract}}]
 \small
-Descriptive sports dashboards rarely connect exploratory analytics with validated, explainable machine learning and operational monitoring. In \textbf{Paris 2024 Olympics Analytics \& MLOps Platform} (\texttt{paris24-mlops}), we design and deploy an end-to-end system unifying data auditing, multi-tab interactive visualization, three machine learning workflows, Weights \& Biases (W\&B) experiment tracking, statistical drift detection, automated retraining gates, and SMTP incident email alerting across \textbf{11,113} Paris 2024 athletes, \textbf{1,044} medal records, \textbf{3,895} schedule sessions, \textbf{35} venues, and \textbf{85,156} historical Olympic athlete records:
+Descriptive sports dashboards rarely connect exploratory analytics with validated, explainable machine learning and operational monitoring. In \textbf{Olympics Analytics \& MLOps Platform (1896--2024)}, we design and deploy an end-to-end system unifying 128 years of Summer Olympic history (\textbf{85,156} complete biometric records through Rio 2016) with audited Paris 2024 operational data (\textbf{11,113} athletes, \textbf{1,044} medal records, \textbf{3,895} schedule sessions, \textbf{35} venues), three machine learning workflows, public Weights \& Biases (W\&B) tracking, statistical drift detection, challenger gating, and live TLS SMTP alerting:
 
 \begin{itemize}
   \item \textbf{Audited Data Pipeline:} Cleaning raw Kaggle CSVs resolved five structural defects, including zero-encoded missing biometrics (\texttt{6,032} heights, \texttt{10,792} weights), \texttt{47} invalid medallist rows, a medal-total mismatch for Indonesia (\texttt{INA}: 2 vs.\ 3), colliding generic event names (\texttt{288} vs.\ true \texttt{329} events), and \texttt{2,039} schedule venue aliases with zero orphan venues.
@@ -150,6 +150,28 @@ Descriptive sports dashboards rarely connect exploratory analytics with validate
 \subsection{Motivation}
 The Paris 2024 Summer Olympics generated rich operational datasets spanning athletes, medal outcomes, event schedules, and venue coordinates. Traditional coursework submissions stop at a static dashboard or an isolated notebook model. Following software engineering and MLOps principles covered in the SEDS module, this project integrates the full lifecycle inside one reproducible Python codebase: automated ingestion with checksums, schema and domain validation, leakage-free feature engineering, multi-model benchmarking with explainability, web deployment, and closed-loop production monitoring.
 
+\subsection{What Distinguishes This Platform}
+Rather than plotting one raw Paris 2024 CSV behind a basic demo form, this system is built as a multi-dataset, production-ready MLOps platform (Table~\ref{tab:differentiation}).
+
+\begin{table}[H]
+\centering
+\caption{Comparison Between a Typical Single-Dataset Dashboard and This Platform (1896--2024).}
+\label{tab:differentiation}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{3.1cm}L{4.2cm}Y@{}}
+\toprule
+\textbf{Dimension} & \textbf{Typical Coursework Dashboard} & \textbf{Olympics Analytics \& MLOps (1896--2024)} \\
+\midrule
+\textbf{Data Scope} & Single Paris 2024 CSV snapshot & \textbf{128-year dual-source pipeline}: Paris 2024 + 120 years of Olympic history (\texttt{85,156} complete rows). \\
+\textbf{Data Auditing} & Raw charts with silent zeros & Fixes 5 silent source defects (\texttt{0$\rightarrow$NaN}, false medallists, \texttt{INA} mismatch, \texttt{288$\rightarrow$329} events, \texttt{2,039} venue aliases). \\
+\textbf{Model Choice} & One default tree regressor & Benchmarks 6 regressors + Bayesian W\&B sweep + 3 classifiers + KMeans; selects \texttt{Ridge} for proven extrapolation accuracy. \\
+\textbf{Evaluation} & Random split with leakage risk & Strict Rio 2016 temporal holdout (\texttt{74,191} train / \texttt{10,956} test) and disclosed Rugby Sevens biometric scope. \\
+\textbf{Explainability} & Single point forecast & Local SHAP waterfalls, 90\% quantile intervals, and separate OOF residual vs.\ live What-If views. \\
+\textbf{MLOps Loop} & Local notebook, no alerts & Public W\&B registry, non-blocking logger, PSI/KS drift checks, challenger rejection gate, live SMTP alerts, CI/CD, Docker, and \texttt{27} tests. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \subsection{Core Engineering Objectives}
 The system satisfies four functional pillars:
 \begin{enumerate}
@@ -172,7 +194,7 @@ Two public Kaggle datasets are ingested with SHA-256 manifests written to \textt
   \item \textbf{120 Years of Olympic History} (\href{https://www.kaggle.com/datasets/heesoo37/120-years-of-olympic-history-athletes-and-results}{Kaggle}):\\ \texttt{heesoo37/120-years-of-olympic-history-athletes-and-results}, covering historical athlete-event records through Rio 2016 used strictly for pre-2024 rolling delegation statistics and multi-class Sport DNA training (\texttt{85,156} complete biometric records).
 \end{enumerate}
 
-\subsection{Identified Data Defects and Remediations}
+\subsection{Five Hidden Source Defects Fixed Before Modeling}
 Programmatic auditing inside \texttt{src/data/preprocess.py} and \texttt{src/data/validate.py} uncovered five concrete data defects that would corrupt analytics or models if left uncorrected (Table~\ref{tab:data_traps} and Figure~\ref{fig:data_audit}).
 
 \begin{table}[H]
@@ -249,7 +271,7 @@ Before modeling executes, \texttt{src/data/validate.py} enforces six blocking as
   \item \textbf{Referential Integrity:} \texttt{0} orphan medal NOCs, \texttt{0} orphan schedule venues, and exact medal sum parity (\texttt{1,044 == 1,044}).
 \end{itemize}
 
-\subsection{Leakage-Free Feature Design}
+\subsection{Preventing Future Data Leakage with a 2016 Cutoff}
 Historical features for \texttt{noc\_features.parquet} are aggregated strictly through \textbf{Rio 2016} (no Paris 2024 outcome leakage). Pre-event delegation descriptors (\texttt{n\_athletes}, \texttt{n\_events\_entered}, \texttt{n\_disciplines}, \texttt{n\_coaches}, \texttt{coach\_athlete\_\allowbreak ratio}, \texttt{female\_share}, \texttt{mean\_age}, \texttt{is\_host}, and \texttt{continent}) are combined with four historical rolling variables (\texttt{hist\_medals\_\allowbreak last3\_avg}, \texttt{hist\_gold\_share}, \texttt{hist\_appearances}, and \texttt{hist\_events\_avg}). Note that the historical Kaggle file ends in 2016 and omits Tokyo 2020.
 
 \clearpage
@@ -375,14 +397,14 @@ Drift \& Retrain Gate & \texttt{retrain/comparison} + \texttt{wandb.alert} & Run
 \subsection{Non-Blocking Inference Logging}
 In production UI serving, network calls to remote tracking servers must never stall user predictions. \texttt{src/monitoring/logger.py} implements a thread-safe, queue-backed \texttt{InferenceLogger} that immediately appends prediction records (timestamp, model name/version, inputs, output, latency in ms, and UUID \texttt{event\_id}) to \texttt{logs/inference\_log.jsonl} on a background worker thread, while forwarding telemetry to W\&B best-effort whenever credentials are present. User feedback (\emph{Helpful} / \emph{Off target} plus optional comment) joins back onto the prediction record via \texttt{event\_id}.
 
-\subsection{Drift Detection Formulation \& Retraining Promotion Gate}
+\subsection{Automated Drift Detection \& Gate That Rejects Worse Models}
 Scheduled weekly execution (\texttt{.github/workflows/monitor\_and\_retrain.yml}) or manual CLI invocation compares live feature windows against the training reference distribution stored inside \texttt{models/medals\_bundle.joblib} (\texttt{206 $\times$ 12}) using two complementary statistical tests (\texttt{src/monitoring/drift.py}):
 \begin{equation}
   \mathrm{PSI} = \sum_{b=1}^{B} \left(p_b^{\text{live}} - p_b^{\text{ref}}\right) \ln\!\left(\frac{p_b^{\text{live}} + \varepsilon}{p_b^{\text{ref}} + \varepsilon}\right), \qquad \varepsilon = 10^{-4}
 \end{equation}
 coupled with the two-sample Kolmogorov--Smirnov statistic ($D_{n,m}$, $\alpha = 0.05$). Operational thresholds follow industry practice: \texttt{psi\_warn = 0.15} and \texttt{psi\_alert = 0.25}. When drift is detected, \texttt{src/ml/retrain.py} trains a challenger bundle (\texttt{models/challenger\_medals\_bundle.joblib}) and runs \texttt{evaluate\_promotion\_gate}: the challenger replaces production \emph{only} if its primary CV MAE strictly improves upon the active champion.
 
-\subsection{End-to-End Drift Incident Test \& Live SMTP Delivery}
+\subsection{Live Drift Test \& Verified SMTP Incident Email Delivery}
 To verify the entire closed loop without modifying production data, we executed \texttt{src.ml.retrain} with \texttt{--dry-run-email}, \texttt{--simulate-drift}, and \texttt{--offline} on a shifted window (\texttt{n = 120}). As shown in Figure~\ref{fig:drift_gate}, \textbf{11 of 12 numeric features drifted} (\texttt{max\_psi = 9.2349} on \texttt{coach\_athlete\_ratio}; binary \texttt{is\_host} remained \texttt{0.0}). The challenger \texttt{LGBMRegressor\_challenger} scored \texttt{CV MAE = 1.9995} versus production \texttt{Ridge = 1.4506} (\texttt{delta = +0.5489}), so the gate \textbf{rejected promotion} and preserved the production bundle.
 
 \begin{figure}[H]
@@ -392,7 +414,7 @@ To verify the entire closed loop without modifying production data, we executed 
   \label{fig:drift_gate}
 \end{figure}
 
-\noindent\textbf{SMTP Alert Verification:} \texttt{src/monitoring/alerts.py} uses Python's standard-library \texttt{smtplib} (STARTTLS on port \texttt{587} or SSL on port \texttt{465}) and \texttt{EmailMessage} to dispatch plain-text plus styled HTML incident summaries containing drifted feature names, champion vs.\ challenger metrics, and the W\&B run link. When credentials are absent, it writes \texttt{.eml} and \texttt{.html} previews under \texttt{reports/alerts/} and returns \texttt{SAVED\_DRY\_RUN}. With live Gmail STARTTLS credentials configured in \texttt{.env}, connectivity testing returned \textbf{\texttt{status: SENT}} to \texttt{ma.chouari@esi-sba.dz} via \texttt{smtp.gmail.com:587}.
+\noindent\textbf{SMTP Alert Verification:} \texttt{src/monitoring/alerts.py} uses Python's standard-library \texttt{smtplib} (STARTTLS on port \texttt{587} or SSL on port \texttt{465}) and \texttt{EmailMessage} to dispatch plain-text plus styled HTML incident summaries with sender display name \textbf{Olympics Analytics \& MLOps}, drifted feature names, champion vs.\ challenger metrics, and the W\&B run link. When credentials are absent, it writes \texttt{.eml} and \texttt{.html} previews under \texttt{reports/alerts/} and returns \texttt{SAVED\_DRY\_RUN}. With live Gmail STARTTLS credentials configured in \texttt{.env}, connectivity testing returned \textbf{\texttt{status: SENT}} to \texttt{ma.chouari@esi-sba.dz} via \texttt{smtp.gmail.com:587}.
 
 \clearpage
 % =========================================================================
@@ -484,11 +506,11 @@ Secret \& Git Hygiene & \textbf{PASS} & \texttt{.env}, raw CSVs, \texttt{.venv/}
 
 \subsection{Limitations \& Future Work}
 \begin{enumerate}
-  \item \textbf{Single Post-Pandemic Games Sample:} Medal forecasting trains on \texttt{n = 206} NOCs from one Summer Games edition, with historical aggregates ending in Rio 2016 because the historical Kaggle dataset omits Tokyo 2020. Incorporating Tokyo 2020 and multi-edition panel modeling would improve variance estimates and bring quantile coverage closer to the nominal $90\%$ (currently $77.7\%$).
-  \item \textbf{Paris 2024 Biometric Selection Bias:} Because \texttt{weight\_kg} is missing for $97.16\%$ of Paris 2024 athletes, Twin Finder matches are strictly scoped to the \texttt{316} Rugby Sevens athletes with complete measurements. Enriching athlete tables from official Olympic federation records would expand matching across all sport families.
-  \item \textbf{Ephemeral Container Logs:} Inference events appended to \texttt{logs/inference\_log.jsonl} reside on the container filesystem and reset on stateless redeploys; durable historical records rely on W\&B sync when \texttt{WANDB\_API\_KEY} is configured in the host environment.
-  \item \textbf{Correlation vs.\ Causation:} The Medal Forecaster captures observational associations (for instance delegation size and historical performance) and must not be interpreted causally for funding or athlete selection.
-  \item \textbf{Hosting Constraint (Hugging Face Spaces vs.\ Railway):} Free-tier Hugging Face CPU and Docker Spaces require a paid PRO subscription (HTTP \texttt{402 Payment Required}), preventing direct backend hosting on Hugging Face without an upgrade. Accordingly, the containerized Gradio application runs primarily on \textbf{Railway} (\url{\LiveURL}). To preserve discoverability on Hugging Face Spaces, a free \textbf{Static Space portal} (\url{\HFSpaceURL}) frames the live Railway deployment directly with links to the fullscreen app, GitHub repository, W\&B project, and this report.
+  \item \textbf{Limited Sample for Medal Prediction Error Bounds (No Tokyo 2020 in Source Data):} This is a source-dataset boundary, not a code error. Because the historical Kaggle file ends at Rio 2016 and omits Tokyo 2020, the medal forecaster trains on a single post-pandemic edition (\texttt{n = 206} NOCs). That small sample makes the 90\% prediction interval cover \texttt{77.7\%} of countries out of fold. \emph{Future work:} add Tokyo 2020 and multi-edition panel data.
+  \item \textbf{Most Paris 2024 Athletes Are Missing Weight Measurements:} In the raw Paris 2024 Kaggle CSV, weight is omitted for \texttt{97.16\%} of athletes. Only \texttt{316} Rugby Sevens players report both height and weight, so Twin Finder matches come strictly from Rugby Sevens instead of inventing fake imputed values. \emph{Future work:} enrich athlete profiles from official sports federation records.
+  \item \textbf{Local Container Prediction Counter Resets on Redeploy (W\&B Already Active):} On the live Railway deployment, \texttt{WANDB\_API\_KEY} is already configured and active, so durable experiment runs and artifacts stay safely in W\&B. However, the on-disk \texttt{logs/inference\_log.jsonl} file read by Tab~6 lives inside Railway's ephemeral container disk and resets whenever the service restarts or redeploys. \emph{Future work:} back live request telemetry with a persistent volume or external database.
+  \item \textbf{What-If Sliders Show Associations, Not Guaranteed Cause and Effect:} The Medal Forecaster learns historical correlations (for example between delegation size and medals won). Changing a slider in the UI illustrates model sensitivity and should not be treated as causal proof that adding one coach guarantees an extra medal.
+  \item \textbf{Backend Runs on Railway Because Free Hugging Face Compute Requires PRO:} Free-tier Hugging Face CPU and Docker Spaces return HTTP \texttt{402 Payment Required}, so the containerized Gradio application runs primarily on \textbf{Railway} (\url{\LiveURL}). To provide a working Hugging Face Spaces link as well, a free \textbf{Static Space portal} (\url{\HFSpaceURL}) frames the live Railway app directly alongside quick links to the fullscreen dashboard, GitHub repository, W\&B project, and PDF report.
 \end{enumerate}
 
 \subsection{Conclusion}

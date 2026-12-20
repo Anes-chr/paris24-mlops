@@ -21,7 +21,7 @@ from src.ui.components import (
 )
 
 WANDB_PROJECT_URL = "https://forge.coreweave.com/wandb/chanmed002-esi-sba/paris24-mlops"
-GITHUB_REPO_URL = "https://github.com/chanmed002-esi-sba/paris24-mlops"
+GITHUB_REPO_URL = "https://github.com/Anes-chr/paris24-mlops"
 
 
 def _load_json(path: Path) -> dict[str, Any]:

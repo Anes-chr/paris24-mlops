@@ -229,7 +229,7 @@ def build_app(assets: dict[str, Any] | None = None) -> gr.Blocks:
     model_version = str(medals_bundle.get("model_version", "v1")) if medals_bundle else "pending"
     has_data = not athletes_df.empty or not medals_df.empty
 
-    with gr.Blocks(title="Paris 2024 Olympic Games Analytics & MLOps") as demo:
+    with gr.Blocks(title="Olympics Analytics & MLOps (1896-2024)") as demo:
         gr.HTML(
             value=render_masthead(model_version=model_version, status="healthy" if has_data else "warning"),
             elem_classes=["p24-bare-html"],

@@ -84,21 +84,16 @@ def _safe_photo_url(raw_url: Any) -> str:
 
 
 def render_masthead(model_version: str = "v1", status: str = "healthy") -> str:
-    """Render the clean editorial masthead header."""
-    badge = render_status_badge(status)
-    ver_esc = _esc(model_version, "v1")
-    return f"""
+    """Render the clean editorial masthead header without static status chrome."""
+    del model_version, status
+    return """
     <header class="p24-masthead">
       <div>
-        <h1 class="p24-masthead-title">Paris 2024 Olympic Games Analytics &amp; MLOps</h1>
+        <h1 class="p24-masthead-title">Olympics Analytics &amp; MLOps (1896-2024)</h1>
         <p class="p24-masthead-sub">
-          Interactive athlete, schedule, and venue explorer paired with medal forecasting,
-          sport DNA matching, drift checks, and experiment tracking.
+          128 years of Olympic history (1896-2016) combined with audited Paris 2024 data,
+          explainable forecasting, sport DNA matching, and automated drift monitoring.
         </p>
-      </div>
-      <div class="p24-masthead-meta">
-        <span>Active model: <strong>{ver_esc}</strong></span>
-        {badge}
       </div>
     </header>
     """

@@ -395,7 +395,7 @@ def run_retrain(
                     run.log({"retrain/comparison": table})
 
                     wandb.alert(
-                        title=f"Paris24 Drift Alert ({drift_report['overall_status']})",
+                        title=f"Olympics MLOps Drift Alert ({drift_report['overall_status']})",
                         text=(
                             f"max_psi={drift_report['max_psi']:.4f}, "
                             f"drifted={drift_report['drifted_features']}. "
@@ -444,7 +444,7 @@ def run_retrain(
             f"{gate_result['reason']}."
         )
         alert_result = send_retrain_alert(
-            subject=f"Paris24 MLOps Drift Alert: {drift_report['overall_status']}",
+            subject=f"Olympics MLOps Drift Alert (1896-2024): {drift_report['overall_status']}",
             summary=summary,
             metrics=alert_metrics,
             drifted_features=drift_report["drifted_features"],

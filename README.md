@@ -1,14 +1,14 @@
-# Paris 2024 Olympics Analytics and MLOps Platform
+# Olympics Analytics & MLOps (1896-2024)
 
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0B4F9C)
-![Gradio 6.28](https://img.shields.io/badge/gradio-6.28-C99A2E)
+![Data Scope](https://img.shields.io/badge/Olympic%20History-1896--2024-C99A2E)
 ![Live App](https://img.shields.io/badge/Live%20App-Railway-0B4F9C)
 ![W&B Public](https://img.shields.io/badge/W%26B-Public%20Project-123456)
 ![Tests](https://img.shields.io/badge/pytest-27%20passed-2ea44f)
 ![Lint](https://img.shields.io/badge/ruff-passed-2ea44f)
 ![SMTP](https://img.shields.io/badge/SMTP%20Alerts-Verified-2ea44f)
 
-End-to-end descriptive analytics dashboard, explainable machine learning suite, and closed-loop MLOps monitoring platform built on the **Paris 2024 Summer Olympics** dataset (`piterfm/paris-2024-olympic-summer-games`) combined with **120 Years of Olympic History** (`heesoo37/120-years-of-olympic-history-athletes-and-results`, through Rio 2016).
+End-to-end descriptive analytics dashboard, explainable machine learning suite, and closed-loop MLOps monitoring platform spanning **128 years of Summer Olympic history (1896-2024)**. Rather than plotting a single raw CSV, the platform merges audited **Paris 2024** operational data (`piterfm/paris-2024-olympic-summer-games`, `11,113` athletes) with **120 Years of Olympic History** (`heesoo37/120-years-of-olympic-history-athletes-and-results`, `85,156` complete historical biometric records through Rio 2016).
 
 Submitted for the **Software Engineering for Data Science (SEDS)** module, **2CS IASD (Group 4)**, Ecole Superieure en Informatique de Sidi Bel Abbes (ESI-SBA), 2026-2027.
 
@@ -22,6 +22,17 @@ Submitted for the **Software Engineering for Data Science (SEDS)** module, **2CS
 | W&B Project (Public) | https://wandb.ai/chanmed002-esi-sba/paris24-mlops |
 | W&B Sweep (Medal Forecaster) | https://forge.coreweave.com/wandb/chanmed002-esi-sba/paris24-mlops/sweeps/03rri15h |
 | Technical Report (PDF) | [report/Paris24_MLOps_Report.pdf](report/Paris24_MLOps_Report.pdf) |
+
+## What Sets This Project Apart
+
+| Dimension | Typical Single-Dataset Dashboard | This Platform (1896-2024) |
+| --- | --- | --- |
+| **Data Scope** | Single Paris 2024 snapshot CSV | **128-year multi-source pipeline**: Paris 2024 (`11,113` athletes) + 120-year historical records (`85,156` complete biometric rows) |
+| **Data Quality** | Raw plots with silent zeros and duplicates | Programmatic audit fixing 5 defects (`0 -> NaN` height/weight, `47` false medallists, `INA` medal mismatch, `288 -> 329` events, `2,039` venue aliases) |
+| **Model Selection** | Single default tree model | 6 regressors + Bayesian W&B sweep + 3 classifiers + KMeans silhouette selection; chooses `Ridge` (`MAE 1.451`) because it beats trees on extreme extrapolation |
+| **Validation Rigor** | Random split across mixed years | Strict **Rio 2016 temporal holdout** (`74,191` train `<2016`, `10,956` test `2016`) + honest Rugby Sevens biometric scope disclosure |
+| **Explainability** | Bare point prediction | Local SHAP waterfalls, 90% quantile prediction bands, and separate OOF residual vs live What-If views |
+| **Production MLOps** | Notebook-only demo | Public W&B artifact registry, non-blocking queue logger, PSI/KS drift checks, promotion gate, **live TLS SMTP alerts** (`From: Olympics Analytics & MLOps`), Docker, CI/CD, and `27` passing tests |
 
 ## Architecture
 
@@ -143,14 +154,14 @@ python -m src.ml.retrain --dry-run-email --simulate-drift --offline
 
 ## Monitoring and Alerting Configuration
 
-`src/monitoring/alerts.py` uses Python's standard-library `smtplib` (STARTTLS on port `587` or SSL on port `465`) to deliver plain-text and HTML incident reports whenever drift triggers retraining. Required runtime variables are documented in [.env.example](.env.example): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `ALERT_TO_EMAIL` (plus optional `WANDB_API_KEY`, `WANDB_PROJECT`, and `WANDB_ENTITY`). When SMTP variables are omitted in offline environments, rendered `.eml` and `.html` previews are written to `reports/alerts/` with status `SAVED_DRY_RUN`.
+`src/monitoring/alerts.py` uses Python's standard-library `smtplib` (STARTTLS on port `587` or SSL on port `465`) to deliver plain-text and HTML incident reports with sender display name **`Olympics Analytics & MLOps`** whenever drift triggers retraining. Required runtime variables are documented in [.env.example](.env.example): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `ALERT_TO_EMAIL` (plus `WANDB_API_KEY`, `WANDB_PROJECT`, and `WANDB_ENTITY`, all configured and active on the live Railway deployment). When SMTP variables are omitted in offline environments, rendered `.eml` and `.html` previews are written to `reports/alerts/` with status `SAVED_DRY_RUN`.
 
-## Scope and Limitations
+## Known Constraints and Hosting Notes
 
-- **Single Post-Pandemic Games Edition:** Medal forecasting trains on `n = 206` NOCs from Paris 2024 with historical features rolled through Rio 2016 (Tokyo 2020 is absent from the historical Kaggle release). Out-of-fold 90% quantile interval coverage is `77.7%` (below nominal `90%`) due to small sample size and skewed medal totals.
-- **Biometric Selection Bias:** After converting zero sentinels to `NaN`, `weight_kg` is missing for `97.16%` of Paris 2024 athletes. The `316` complete records belong exclusively to `Rugby Sevens`, so Twin Finder matches are scoped strictly to that cohort (disclosed inside AI Studio).
-- **Stateless Container Logs:** Local inference logs (`logs/inference_log.jsonl`) reside inside the container filesystem and reset on stateless redeploys; durable historical records persist in W&B when `WANDB_API_KEY` is configured.
-- **Hosting Platform:** Deployed live as a Docker container on Railway (`https://paris24-mlops-production.up.railway.app`). Because free-tier Hugging Face CPU/Docker Spaces require a PRO subscription (HTTP `402`), the Hugging Face Space (`https://huggingface.co/spaces/anes-chr/paris24-mlops`) serves a lightweight Static portal framing the live Railway service.
+- **Limited to one modern Games edition for medal error bounds (no Tokyo 2020 in source):** The historical Kaggle file ends at Rio 2016 and skips Tokyo 2020, so the medal model trains on `n = 206` NOCs from Paris 2024 with older rolling history. That tight sample makes the 90% interval cover `77.7%` of countries out of fold.
+- **Most Paris 2024 athletes lack weight data (source CSV omission):** After replacing zero placeholders with `NaN`, `97.16%` of Paris 2024 athletes have no reported weight. Only `316` Rugby Sevens players report both height and weight, so Twin Finder matches come strictly from Rugby Sevens rather than fabricated imputed values.
+- **Local container prediction counter resets on Railway redeploy:** `WANDB_API_KEY` is already configured and active on the live Railway app for durable experiment and artifact tracking, while the on-disk `logs/inference_log.jsonl` file inside the container resets whenever Railway restarts or redeploys the service.
+- **Hosting platform (Railway primary, Hugging Face Static portal):** Free-tier Hugging Face CPU/Docker Spaces require a paid PRO plan (HTTP `402`), so the live containerized Gradio app runs primarily on Railway (`https://paris24-mlops-production.up.railway.app`). The Hugging Face Space (`https://huggingface.co/spaces/anes-chr/paris24-mlops`) provides a free Static portal framing the live Railway service.
 
 ## Documentation
 
