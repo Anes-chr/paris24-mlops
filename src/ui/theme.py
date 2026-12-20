@@ -33,14 +33,40 @@ PALETTE = {
 FONT_STACK = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
 
 HEAD_HTML = """
+<meta name="color-scheme" content="light only">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+(function () {
+  function enforceLight() {
+    if (document.documentElement) {
+      document.documentElement.classList.remove("dark");
+      document.documentElement.style.colorScheme = "light";
+    }
+    if (document.body) {
+      document.body.classList.remove("dark");
+      document.body.style.colorScheme = "light";
+    }
+  }
+  enforceLight();
+  document.addEventListener("DOMContentLoaded", enforceLight);
+  var observer = new MutationObserver(function () {
+    if (
+      (document.documentElement && document.documentElement.classList.contains("dark")) ||
+      (document.body && document.body.classList.contains("dark"))
+    ) {
+      enforceLight();
+    }
+  });
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"], subtree: true });
+})();
+</script>
 """
 
 
 def build_theme() -> gr.Theme:
-    """Create a light editorial Gradio 6 theme matching the Paris 2024 palette."""
+    """Create a light editorial Gradio 6 theme locked against dark-mode bleed."""
     return gr.themes.Base(
         primary_hue=gr.themes.Color(
             c50="#EFF4FA",
@@ -73,11 +99,16 @@ def build_theme() -> gr.Theme:
         radius_size=gr.themes.sizes.radius_sm,
         spacing_size=gr.themes.sizes.spacing_md,
     ).set(
+        background_fill_primary=PALETTE["surface"],
+        background_fill_primary_dark=PALETTE["surface"],
+        background_fill_secondary=PALETTE["bg"],
+        background_fill_secondary_dark=PALETTE["bg"],
         body_background_fill=PALETTE["bg"],
         body_background_fill_dark=PALETTE["bg"],
         body_text_color=PALETTE["ink"],
         body_text_color_dark=PALETTE["ink"],
         body_text_color_subdued=PALETTE["ink_muted"],
+        body_text_color_subdued_dark=PALETTE["ink_muted"],
         block_background_fill=PALETTE["surface"],
         block_background_fill_dark=PALETTE["surface"],
         block_border_color=PALETTE["border"],
@@ -85,35 +116,94 @@ def build_theme() -> gr.Theme:
         block_border_width="1px",
         block_shadow="none",
         block_shadow_dark="none",
+        block_label_background_fill=PALETTE["surface"],
+        block_label_background_fill_dark=PALETTE["surface"],
         block_label_text_color=PALETTE["ink_muted"],
+        block_label_text_color_dark=PALETTE["ink_muted"],
         block_label_text_size="12px",
         block_label_text_weight="600",
+        block_title_background_fill=PALETTE["surface"],
+        block_title_background_fill_dark=PALETTE["surface"],
         block_title_text_color=PALETTE["ink"],
+        block_title_text_color_dark=PALETTE["ink"],
+        block_info_text_color=PALETTE["ink_subtle"],
+        block_info_text_color_dark=PALETTE["ink_subtle"],
         panel_background_fill=PALETTE["surface"],
+        panel_background_fill_dark=PALETTE["surface"],
         panel_border_color=PALETTE["border"],
+        panel_border_color_dark=PALETTE["border"],
         border_color_primary=PALETTE["border"],
+        border_color_primary_dark=PALETTE["border"],
         border_color_accent=PALETTE["cobalt"],
+        border_color_accent_dark=PALETTE["cobalt"],
         input_background_fill=PALETTE["surface"],
         input_background_fill_dark=PALETTE["surface"],
+        input_background_fill_focus=PALETTE["surface"],
+        input_background_fill_focus_dark=PALETTE["surface"],
         input_border_color=PALETTE["border_strong"],
+        input_border_color_dark=PALETTE["border_strong"],
         input_border_color_focus=PALETTE["cobalt"],
+        input_border_color_focus_dark=PALETTE["cobalt"],
+        input_placeholder_color=PALETTE["ink_subtle"],
+        input_placeholder_color_dark=PALETTE["ink_subtle"],
         input_text_size="14px",
         button_primary_background_fill=PALETTE["cobalt"],
+        button_primary_background_fill_dark=PALETTE["cobalt"],
         button_primary_background_fill_hover=PALETTE["cobalt_hover"],
+        button_primary_background_fill_hover_dark=PALETTE["cobalt_hover"],
         button_primary_text_color="#FFFFFF",
+        button_primary_text_color_dark="#FFFFFF",
         button_secondary_background_fill=PALETTE["surface"],
+        button_secondary_background_fill_dark=PALETTE["surface"],
         button_secondary_background_fill_hover=PALETTE["surface_subtle"],
+        button_secondary_background_fill_hover_dark=PALETTE["surface_subtle"],
         button_secondary_border_color=PALETTE["border_strong"],
+        button_secondary_border_color_dark=PALETTE["border_strong"],
         button_secondary_text_color=PALETTE["ink"],
+        button_secondary_text_color_dark=PALETTE["ink"],
         table_even_background_fill=PALETTE["surface"],
+        table_even_background_fill_dark=PALETTE["surface"],
         table_odd_background_fill=PALETTE["bg"],
+        table_odd_background_fill_dark=PALETTE["bg"],
         table_border_color=PALETTE["border"],
+        table_border_color_dark=PALETTE["border"],
+        table_row_focus=PALETTE["cobalt_soft"],
+        table_row_focus_dark=PALETTE["cobalt_soft"],
         table_text_color=PALETTE["ink"],
+        table_text_color_dark=PALETTE["ink"],
+        checkbox_background_color=PALETTE["surface"],
+        checkbox_background_color_dark=PALETTE["surface"],
+        checkbox_background_color_hover=PALETTE["surface_subtle"],
+        checkbox_background_color_hover_dark=PALETTE["surface_subtle"],
         checkbox_background_color_selected=PALETTE["cobalt"],
+        checkbox_background_color_selected_dark=PALETTE["cobalt"],
+        checkbox_border_color=PALETTE["border_strong"],
+        checkbox_border_color_dark=PALETTE["border_strong"],
         checkbox_border_color_selected=PALETTE["cobalt"],
+        checkbox_border_color_selected_dark=PALETTE["cobalt"],
+        checkbox_label_background_fill=PALETTE["surface_subtle"],
+        checkbox_label_background_fill_dark=PALETTE["surface_subtle"],
+        checkbox_label_background_fill_hover=PALETTE["cobalt_soft"],
+        checkbox_label_background_fill_hover_dark=PALETTE["cobalt_soft"],
+        checkbox_label_background_fill_selected=PALETTE["cobalt_soft"],
+        checkbox_label_background_fill_selected_dark=PALETTE["cobalt_soft"],
+        checkbox_label_border_color=PALETTE["border_strong"],
+        checkbox_label_border_color_dark=PALETTE["border_strong"],
+        checkbox_label_border_color_selected=PALETTE["cobalt"],
+        checkbox_label_border_color_selected_dark=PALETTE["cobalt"],
+        checkbox_label_text_color=PALETTE["ink"],
+        checkbox_label_text_color_dark=PALETTE["ink"],
+        checkbox_label_text_color_selected=PALETTE["cobalt"],
+        checkbox_label_text_color_selected_dark=PALETTE["cobalt"],
         slider_color=PALETTE["cobalt"],
+        slider_color_dark=PALETTE["cobalt"],
         color_accent=PALETTE["cobalt"],
         color_accent_soft=PALETTE["cobalt_soft"],
+        color_accent_soft_dark=PALETTE["cobalt_soft"],
+        shadow_drop="none",
+        shadow_drop_lg="none",
+        shadow_spread="0px",
+        shadow_spread_dark="0px",
     )
 
 
@@ -148,11 +238,177 @@ CUSTOM_CSS = f"""
     color: var(--p24-ink);
 }}
 
-html, body, .gradio-container {{
+html, body, .gradio-container, html.dark, body.dark, .dark .gradio-container {{
+    color-scheme: light !important;
     background: var(--p24-bg) !important;
     color: var(--p24-ink) !important;
     font-family: {FONT_STACK} !important;
     -webkit-font-smoothing: antialiased;
+}}
+
+/* Lock Gradio 6 form controls, dropdowns, checkboxes, and dataframes to light colors */
+:root, .dark, html.dark, body.dark, .gradio-container {{
+    --body-background-fill: {PALETTE["bg"]} !important;
+    --background-fill-primary: {PALETTE["surface"]} !important;
+    --background-fill-secondary: {PALETTE["bg"]} !important;
+    --block-background-fill: {PALETTE["surface"]} !important;
+    --block-label-background-fill: {PALETTE["surface"]} !important;
+    --block-label-text-color: {PALETTE["ink_muted"]} !important;
+    --block-title-background-fill: {PALETTE["surface"]} !important;
+    --block-title-text-color: {PALETTE["ink"]} !important;
+    --body-text-color: {PALETTE["ink"]} !important;
+    --body-text-color-subdued: {PALETTE["ink_muted"]} !important;
+    --border-color-primary: {PALETTE["border"]} !important;
+    --border-color-accent: {PALETTE["cobalt"]} !important;
+    --input-background-fill: {PALETTE["surface"]} !important;
+    --input-border-color: {PALETTE["border_strong"]} !important;
+    --input-placeholder-color: {PALETTE["ink_subtle"]} !important;
+    --panel-background-fill: {PALETTE["surface"]} !important;
+    --panel-border-color: {PALETTE["border"]} !important;
+    --table-even-background-fill: {PALETTE["surface"]} !important;
+    --table-odd-background-fill: {PALETTE["bg"]} !important;
+    --table-border-color: {PALETTE["border"]} !important;
+    --table-text-color: {PALETTE["ink"]} !important;
+    --table-row-focus: {PALETTE["cobalt_soft"]} !important;
+    --checkbox-background-color: {PALETTE["surface"]} !important;
+    --checkbox-border-color: {PALETTE["border_strong"]} !important;
+    --checkbox-label-background-fill: {PALETTE["surface_subtle"]} !important;
+    --checkbox-label-background-fill-selected: {PALETTE["cobalt_soft"]} !important;
+    --checkbox-label-border-color: {PALETTE["border_strong"]} !important;
+    --checkbox-label-border-color-selected: {PALETTE["cobalt"]} !important;
+    --checkbox-label-text-color: {PALETTE["ink"]} !important;
+    --checkbox-label-text-color-selected: {PALETTE["cobalt"]} !important;
+    --button-secondary-background-fill: {PALETTE["surface"]} !important;
+    --button-secondary-border-color: {PALETTE["border_strong"]} !important;
+    --button-secondary-text-color: {PALETTE["ink"]} !important;
+}}
+
+/* Dropdown popup list */
+.gradio-container ul.options,
+.gradio-container .options,
+.gradio-container [role="listbox"],
+.dark ul.options,
+.dark [role="listbox"] {{
+    background: var(--p24-surface) !important;
+    color: var(--p24-ink) !important;
+    border: 1px solid var(--p24-border-strong) !important;
+    box-shadow: 0 6px 20px rgba(23, 32, 51, 0.08) !important;
+}}
+
+.gradio-container ul.options li,
+.gradio-container .options .item,
+.gradio-container [role="option"],
+.dark ul.options li,
+.dark [role="option"] {{
+    background: var(--p24-surface) !important;
+    color: var(--p24-ink) !important;
+}}
+
+.gradio-container ul.options li:hover,
+.gradio-container ul.options li.selected,
+.gradio-container [role="option"]:hover,
+.gradio-container [role="option"][aria-selected="true"] {{
+    background: var(--p24-cobalt-soft) !important;
+    color: var(--p24-cobalt) !important;
+}}
+
+/* Labels and inputs inside filter bar & forms */
+.gradio-container label span,
+.gradio-container .block-label,
+.gradio-container span[data-testid="block-info"],
+.p24-filters-row label > span {{
+    color: var(--p24-muted) !important;
+}}
+
+.gradio-container input[type="text"],
+.gradio-container input[type="number"],
+.gradio-container input[type="search"],
+.gradio-container textarea,
+.gradio-container select,
+.gradio-container .wrap-inner,
+.gradio-container .secondary-wrap {{
+    background: var(--p24-surface) !important;
+    color: var(--p24-ink) !important;
+    border-color: var(--p24-border-strong) !important;
+}}
+
+/* Checkbox & Radio pills (Gold/Silver/Bronze etc.) */
+.gradio-container label.selected,
+.p24-filters-row .wrap label {{
+    background: var(--p24-subtle) !important;
+    color: var(--p24-ink) !important;
+    border: 1px solid var(--p24-border-strong) !important;
+}}
+
+.p24-filters-row .wrap label.selected,
+.p24-filters-row .wrap label:has(input:checked) {{
+    background: var(--p24-cobalt-soft) !important;
+    color: var(--p24-cobalt) !important;
+    border-color: var(--p24-cobalt) !important;
+}}
+
+.p24-filters-row .wrap label span {{
+    color: inherit !important;
+}}
+
+/* Gradio Dataframe component (Leading Delegations, Roster, Schedule, etc.) */
+.gradio-container .table-wrap,
+.gradio-container .svelte-table,
+.gradio-container table,
+.gradio-container thead,
+.gradio-container tbody,
+.gradio-container .cell-wrap,
+.gradio-container .table-container,
+.gradio-container .gr-dataframe,
+.dark table,
+.dark thead,
+.dark tbody {{
+    background: var(--p24-surface) !important;
+    color: var(--p24-ink) !important;
+    border-color: var(--p24-border) !important;
+}}
+
+.gradio-container table th,
+.gradio-container thead th,
+.gradio-container thead tr {{
+    background: var(--p24-subtle) !important;
+    color: var(--p24-ink) !important;
+    border-color: var(--p24-border) !important;
+}}
+
+.gradio-container table tbody tr:nth-child(even) td {{
+    background: var(--p24-surface) !important;
+    color: var(--p24-ink) !important;
+}}
+
+.gradio-container table tbody tr:nth-child(odd) td {{
+    background: var(--p24-bg) !important;
+    color: var(--p24-ink) !important;
+}}
+
+.gradio-container table td,
+.gradio-container table td *,
+.gradio-container table th * {{
+    color: var(--p24-ink) !important;
+    border-color: var(--p24-border) !important;
+}}
+
+.gradio-container .dataframe .search-input,
+.gradio-container .table-header input,
+.gradio-container [data-testid="dataframe"] input {{
+    background: var(--p24-surface) !important;
+    color: var(--p24-ink) !important;
+    border: 1px solid var(--p24-border-strong) !important;
+}}
+
+.gradio-container .multiselect .token {{
+    background: var(--p24-cobalt-soft) !important;
+    color: var(--p24-cobalt) !important;
+    border: 1px solid #C2D4EB !important;
+}}
+
+.gradio-container .multiselect .token span {{
+    color: var(--p24-cobalt) !important;
 }}
 
 .gradio-container {{

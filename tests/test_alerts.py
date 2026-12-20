@@ -34,6 +34,7 @@ def test_dry_run_writes_eml_and_html_without_claiming_sent(tmp_path: Path) -> No
 
 
 def test_missing_smtp_env_never_fakes_sent(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("src.monitoring.alerts._load_dotenv_if_available", lambda: None)
     for var in ("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "ALERT_TO_EMAIL"):
         monkeypatch.delenv(var, raising=False)
 

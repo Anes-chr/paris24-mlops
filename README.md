@@ -17,8 +17,8 @@ Submitted for the **Software Engineering for Data Science (SEDS)** module, **2CS
 | Author | Chouari Mohammed Anes (2CS IASD, Group 4) |
 | Email | `ma.chouari@esi-sba.dz` |
 | Repository | https://github.com/Anes-chr/paris24-mlops |
-| Live Gradio App (Railway) | https://paris24-mlops-production.up.railway.app |
-| Hugging Face Space Portal | https://huggingface.co/spaces/anes-chr/paris24-mlops |
+| Live Gradio App (Railway, Primary) | https://paris24-mlops-production.up.railway.app |
+| Hugging Face Space (Static Portal wrapping Railway) | https://huggingface.co/spaces/anes-chr/paris24-mlops |
 | W&B Project (Public) | https://wandb.ai/chanmed002-esi-sba/paris24-mlops |
 | W&B Sweep (Medal Forecaster) | https://forge.coreweave.com/wandb/chanmed002-esi-sba/paris24-mlops/sweeps/03rri15h |
 | Technical Report (PDF) | [report/Paris24_MLOps_Report.pdf](report/Paris24_MLOps_Report.pdf) |
