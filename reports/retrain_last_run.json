@@ -1,0 +1,145 @@
+{
+  "timestamp": "2026-12-20T08:01:04.482604+00:00",
+  "mode": {
+    "simulate_drift": true,
+    "dry_run_email": true,
+    "offline": true
+  },
+  "data_source": "simulated_drift",
+  "live_rows": 120,
+  "status": "drifted",
+  "drift_report": {
+    "overall_status": "drifted",
+    "max_psi": 9.234888,
+    "drifted_features": [
+      "n_athletes",
+      "n_events_entered",
+      "n_disciplines",
+      "n_coaches",
+      "coach_athlete_ratio",
+      "female_share",
+      "mean_age",
+      "hist_medals_last3_avg",
+      "hist_gold_share",
+      "hist_appearances",
+      "hist_events_avg"
+    ],
+    "features": [
+      {
+        "feature": "n_athletes",
+        "psi": 7.340887,
+        "ks_stat": 0.878641,
+        "ks_pvalue": 0.0,
+        "status": "drifted"
+      },
+      {
+        "feature": "n_events_entered",
+        "psi": 6.795436,
+        "ks_stat": 0.849515,
+        "ks_pvalue": 0.0,
+        "status": "drifted"
+      },
+      {
+        "feature": "n_disciplines",
+        "psi": 5.564917,
+        "ks_stat": 0.770388,
+        "ks_pvalue": 0.0,
+        "status": "drifted"
+      },
+      {
+        "feature": "n_coaches",
+        "psi": 8.03362,
+        "ks_stat": 0.861974,
+        "ks_pvalue": 0.0,
+        "status": "drifted"
+      },
+      {
+        "feature": "coach_athlete_ratio",
+        "psi": 9.234888,
+        "ks_stat": 0.995146,
+        "ks_pvalue": 0.0,
+        "status": "drifted"
+      },
+      {
+        "feature": "female_share",
+        "psi": 1.057016,
+        "ks_stat": 0.491828,
+        "ks_pvalue": 0.0,
+        "status": "drifted"
+      },
+      {
+        "feature": "mean_age",
+        "psi": 3.275832,
+        "ks_stat": 0.674515,
+        "ks_pvalue": 0.0,
+        "status": "drifted"
+      },
+      {
+        "feature": "is_host",
+        "psi": 0.0,
+        "ks_stat": 0.004854,
+        "ks_pvalue": 1.0,
+        "status": "healthy"
+      },
+      {
+        "feature": "hist_medals_last3_avg",
+        "psi": 8.67269,
+        "ks_stat": 0.895955,
+        "ks_pvalue": 0.0,
+        "status": "drifted"
+      },
+      {
+        "feature": "hist_gold_share",
+        "psi": 6.729967,
+        "ks_stat": 0.626214,
+        "ks_pvalue": 0.0,
+        "status": "drifted"
+      },
+      {
+        "feature": "hist_appearances",
+        "psi": 5.370091,
+        "ks_stat": 0.766909,
+        "ks_pvalue": 0.0,
+        "status": "drifted"
+      },
+      {
+        "feature": "hist_events_avg",
+        "psi": 6.798616,
+        "ks_stat": 0.815534,
+        "ks_pvalue": 0.0,
+        "status": "drifted"
+      }
+    ]
+  },
+  "retrain_triggered": true,
+  "prod_model": "Ridge (v1)",
+  "prod_metrics": {
+    "cv_mae": 1.4506,
+    "cv_rmse": 2.8899,
+    "cv_spearman": 0.8113,
+    "cv_r2": 0.9586
+  },
+  "challenger_model": "LGBMRegressor_challenger",
+  "challenger_metrics": {
+    "cv_mae": 1.9995,
+    "cv_rmse": 5.7786,
+    "cv_spearman": 0.8244,
+    "cv_r2": 0.8344
+  },
+  "challenger_bundle_path": "models\\challenger_medals_bundle.joblib",
+  "promotion_gate": {
+    "promote": false,
+    "reason": "Rejected: candidate cv_mae=1.9995 did not beat production 1.4506 (lower is better, delta=+0.5489)",
+    "primary": "cv_mae",
+    "lower_is_better": true,
+    "candidate_value": 1.9995,
+    "prod_value": 1.4506,
+    "delta": 0.5489000000000002
+  },
+  "wandb_url": null,
+  "alert_result": {
+    "status": "SAVED_DRY_RUN",
+    "detail": "Dry run mode enabled; rendered email saved to disk.",
+    "artifact_path": "reports\\alerts\\20261220T080106Z_paris24_mlops_drift_alert_drifted.eml"
+  }
+}

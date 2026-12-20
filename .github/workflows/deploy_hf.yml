@@ -1,0 +1,61 @@
+name: Deploy to Hugging Face Spaces
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      # Set repository secret HF_TOKEN (write access) and repository variable HF_SPACE_REPO
+      # (format: "<username>/<space-name>", e.g. "chanmed002/paris24-mlops") to enable sync.
+      - name: Sync repository to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_REPO: ${{ vars.HF_SPACE_REPO }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "HF_TOKEN secret is not set; skipping Hugging Face Spaces deploy."
+            exit 0
+          fi
+          if [ -z "$HF_SPACE_REPO" ]; then
+            echo "HF_SPACE_REPO variable is not set; skipping Hugging Face Spaces deploy."
+            exit 0
+          fi
+          pip install --no-cache-dir huggingface_hub
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          api.upload_folder(
+              repo_id=os.environ["HF_SPACE_REPO"],
+              repo_type="space",
+              folder_path=".",
+              ignore_patterns=[
+                  ".git/*",
+                  ".github/*",
+                  ".venv/*",
+                  ".env",
+                  "data/raw/*",
+                  "logs/*",
+                  "wandb/*",
+                  "__pycache__/*",
+                  "**/__pycache__/*",
+                  "*.pyc",
+                  ".pytest_cache/*",
+                  ".ruff_cache/*",
+              ],
+              commit_message="Sync from GitHub Actions",
+          )
+          PY
