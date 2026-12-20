@@ -278,13 +278,22 @@ def build_app(assets: dict[str, Any] | None = None) -> gr.Blocks:
                     noc_features_df=noc_features_df,
                     logger=logger,
                 )
-            with gr.Tab("MLOps & Model Health"):
-                build_mlops_tab(
+            with gr.Tab("MLOps & Model Health") as mlops_tab:
+                mlops = build_mlops_tab(
                     project_root=PROJECT_ROOT,
                     medals_bundle=medals_bundle,
                     archetype_bundle=archetype_bundle,
                     logger=logger,
                 )
+
+        mlops_tab.select(
+            fn=mlops["refresh_telemetry_fn"],
+            outputs=[mlops["telemetry_html"]],
+        )
+        demo.load(
+            fn=mlops["refresh_telemetry_fn"],
+            outputs=[mlops["telemetry_html"]],
+        )
 
         gr.HTML(
             value=(

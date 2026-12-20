@@ -50,8 +50,8 @@ def _build_telemetry_html(logger: Any | None) -> str:
     p95 = summary.get("p95_latency_ms")
     fb_rate = summary.get("positive_feedback_rate")
     fb_count = int(summary.get("feedback_count", 0) or 0)
-    p50_txt = f"{float(p50):.1f} ms" if p50 is not None else "N/A"
-    p95_txt = f"{float(p95):.1f} ms" if p95 is not None else "N/A"
+    p50_txt = f"{float(p50):.1f} ms" if (total > 0 and p50 is not None) else "N/A"
+    p95_txt = f"{float(p95):.1f} ms" if (total > 0 and p95 is not None) else "N/A"
     fb_txt = f"{float(fb_rate) * 100:.0f}%" if (fb_count > 0 and fb_rate is not None) else "N/A"
     return render_metric_cards([
         ("Predictions Logged", f"{total:,}", "Live JSONL + W&B"),
@@ -387,6 +387,7 @@ def build_mlops_tab(
 
     return {
         "telemetry_html": telemetry_html,
+        "refresh_telemetry_fn": lambda: _build_telemetry_html(logger),
         "drift_banner": drift_banner,
         "drift_plot": drift_plot,
         "retrain_status": retrain_status,

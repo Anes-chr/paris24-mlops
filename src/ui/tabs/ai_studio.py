@@ -437,6 +437,15 @@ def build_ai_studio_tab(
 
     last_event_id = gr.State(value="")
 
+    # Precompute initial views BEFORE instantiating Gradio components so gr.Plot
+    # serializes Plotly JSON properly in Gradio 6 (without inflating inference logs).
+    init_cards, init_shap, _ = _predict_medals(
+        medals_bundle, lookup, noc_features_df, None, default_noc, d_ath, d_evt, d_disc, d_coach, d_fem, d_age, d_host
+    )
+    init_probs, init_note, init_radar, init_dna_shap, init_twins, _ = _predict_sport_dna(
+        archetype_bundle, None, 23, 185, 78, "Male"
+    )
+
     with gr.Tabs():
         with gr.Tab("NOC Medal Forecaster & What-If"):
             gr.HTML(
@@ -462,8 +471,8 @@ def build_ai_studio_tab(
                     c_host = gr.Checkbox(value=d_host, label="Host Nation (is_host)")
                     predict_btn = gr.Button("Predict Medals", variant="primary")
                 with gr.Column(scale=8):
-                    medal_kpis = gr.HTML(elem_classes=["p24-bare-html"])
-                    medal_shap_plot = gr.Plot(show_label=False)
+                    medal_kpis = gr.HTML(value=init_cards, elem_classes=["p24-bare-html"])
+                    medal_shap_plot = gr.Plot(value=init_shap, show_label=False)
 
             gr.HTML(
                 value=render_section_head(
@@ -498,13 +507,13 @@ def build_ai_studio_tab(
                     dna_sex = gr.Radio(choices=["Male", "Female"], value="Male", label="Sex")
                     dna_btn = gr.Button("Find Sport DNA & Twins", variant="primary")
                 with gr.Column(scale=8):
-                    dna_note = gr.HTML(elem_classes=["p24-bare-html"])
-                    dna_probs = gr.HTML(elem_classes=["p24-bare-html"])
+                    dna_note = gr.HTML(value=init_note, elem_classes=["p24-bare-html"])
+                    dna_probs = gr.HTML(value=init_probs, elem_classes=["p24-bare-html"])
             with gr.Row():
                 with gr.Column(scale=6):
-                    dna_radar = gr.Plot(show_label=False)
+                    dna_radar = gr.Plot(value=init_radar, show_label=False)
                 with gr.Column(scale=6):
-                    dna_shap = gr.Plot(show_label=False)
+                    dna_shap = gr.Plot(value=init_dna_shap, show_label=False)
 
             gr.HTML(
                 value=render_section_head("Closest Paris 2024 Olympian Twins"),
@@ -516,7 +525,7 @@ def build_ai_studio_tab(
                     value=f'<div class="p24-callout" style="margin-bottom:12px;"><strong>Scope note:</strong> {html.escape(scope_note)}</div>',
                     elem_classes=["p24-bare-html"],
                 )
-            dna_twins = gr.HTML(elem_classes=["p24-bare-html"])
+            dna_twins = gr.HTML(value=init_twins, elem_classes=["p24-bare-html"])
 
         with gr.Tab("Delegation Strategy Clusters"):
             gr.HTML(
@@ -643,22 +652,6 @@ def build_ai_studio_tab(
         inputs=[last_event_id, fb_comment],
         outputs=[fb_status],
     )
-
-    # Populate initial views cleanly without inflating inference logs on startup
-    init_cards, init_shap, _ = _predict_medals(
-        medals_bundle, lookup, noc_features_df, None, default_noc, d_ath, d_evt, d_disc, d_coach, d_fem, d_age, d_host
-    )
-    medal_kpis.value = init_cards
-    medal_shap_plot.value = init_shap
-
-    init_probs, init_note, init_radar, init_dna_shap, init_twins, _ = _predict_sport_dna(
-        archetype_bundle, None, 23, 185, 78, "Male"
-    )
-    dna_probs.value = init_probs
-    dna_note.value = init_note
-    dna_radar.value = init_radar
-    dna_shap.value = init_dna_shap
-    dna_twins.value = init_twins
 
     return {
         "last_event_id": last_event_id,
