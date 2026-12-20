@@ -784,36 +784,45 @@ def make_shap_waterfall(
     labels = ["Base value"]
     measures = ["absolute"]
     vals = [float(base_value)]
+    text_labels = [f"{float(base_value):.1f}"]
     for name, val in top:
         labels.append(name.replace("_", " "))
         measures.append("relative")
         vals.append(float(val))
+        text_labels.append(f"{float(val):+.1f}")
     if abs(remainder) > 1e-6:
         labels.append("Other features")
         measures.append("relative")
         vals.append(float(remainder))
+        text_labels.append(f"{float(remainder):+.1f}")
 
     final_val = float(base_value) + sum(v for _, v in items_sorted)
     labels.append("Prediction")
     measures.append("total")
     vals.append(final_val)
+    text_labels.append(f"{final_val:.1f}")
 
+    # Keep forward order so Plotly accumulates Base value -> features -> Prediction accurately,
+    # and reverse only the y-axis display so Base value stays at the top.
     fig = go.Figure(
         go.Waterfall(
             orientation="h",
-            y=labels[::-1],
-            x=vals[::-1],
-            measure=measures[::-1],
+            y=labels,
+            x=vals,
+            measure=measures,
+            text=text_labels,
+            textposition="outside",
+            cliponaxis=False,
             connector={"line": {"color": PALETTE["border_strong"], "width": 1}},
             increasing={"marker": {"color": PALETTE["cobalt"]}},
             decreasing={"marker": {"color": PALETTE["bronze"]}},
             totals={"marker": {"color": PALETTE["ink"]}},
-            hovertemplate="<b>%{y}</b><br>Contribution: %{x:+.3f}<extra></extra>",
+            hovertemplate="<b>%{y}</b><br>Value: %{x:+.2f}<extra></extra>",
         )
     )
     fig = _base_layout(fig, title=title, height=max(320, 32 * len(labels) + 90))
-    fig.update_layout(margin={"l": 165, "r": 24, "t": 48, "b": 40})
-    fig.update_yaxes(showgrid=False)
+    fig.update_layout(margin={"l": 165, "r": 60, "t": 48, "b": 40})
+    fig.update_yaxes(showgrid=False, autorange="reversed")
     fig.update_xaxes(title="Model Output Scale")
     return fig
 
@@ -995,23 +1004,41 @@ def make_drift_psi_bar(
         line_dash="dash",
         line_color=PALETTE["warning"],
         line_width=1.5,
-        annotation_text=f"Warn ({psi_warn:.2f})",
-        annotation_position="top",
-        annotation_font={"color": PALETTE["warning"], "size": 11},
     )
     fig.add_vline(
         x=psi_alert,
         line_dash="dash",
         line_color=PALETTE["drifted"],
         line_width=1.5,
-        annotation_text=f"Alert ({psi_alert:.2f})",
-        annotation_position="top",
-        annotation_font={"color": PALETTE["drifted"], "size": 11},
+    )
+    fig.add_annotation(
+        x=psi_warn,
+        y=1.0,
+        xref="x",
+        yref="paper",
+        text=f"Warn ({psi_warn:.2f})",
+        showarrow=False,
+        xanchor="left",
+        yanchor="bottom",
+        yshift=18,
+        font={"color": PALETTE["warning"], "size": 10.5},
+    )
+    fig.add_annotation(
+        x=psi_alert,
+        y=1.0,
+        xref="x",
+        yref="paper",
+        text=f"Alert ({psi_alert:.2f})",
+        showarrow=False,
+        xanchor="left",
+        yanchor="bottom",
+        yshift=2,
+        font={"color": PALETTE["drifted"], "size": 10.5},
     )
 
     x_max = max(psi_alert * 1.25, float(df["psi"].max()) * 1.18, 0.30)
-    fig = _base_layout(fig, title="Feature Drift Monitor (Population Stability Index)", height=max(330, 30 * len(df) + 100))
-    fig.update_layout(margin={"l": 160, "r": 24, "t": 54, "b": 42})
+    fig = _base_layout(fig, title="Feature Drift Monitor (Population Stability Index)", height=max(350, 30 * len(df) + 120))
+    fig.update_layout(margin={"l": 160, "r": 24, "t": 78, "b": 42})
     fig.update_xaxes(title="PSI", range=[0, x_max])
     fig.update_yaxes(title="", showgrid=False)
     return fig

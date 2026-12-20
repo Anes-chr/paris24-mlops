@@ -468,7 +468,7 @@ def build_ai_studio_tab(
             gr.HTML(
                 value=render_section_head(
                     "Overperformance Leaderboard (Actual - Predicted)",
-                    "Positive residuals mark delegations outperforming pre-event delegation size and history.",
+                    "Out-of-fold CV residuals (actual minus predicted). Simulator forecasts above use the full refit model, so the sole host nation France can differ from its held-out fold.",
                 ),
                 elem_classes=["p24-bare-html"],
             )

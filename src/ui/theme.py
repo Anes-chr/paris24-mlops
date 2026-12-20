@@ -653,6 +653,27 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     border-color: var(--p24-cobalt);
 }}
 
+/* Explicit secondary/primary button borders for Gradio 6 */
+button.secondary {{
+    background: var(--p24-surface) !important;
+    color: var(--p24-ink) !important;
+    border: 1px solid var(--p24-border-strong) !important;
+    border-radius: 5px !important;
+    padding: 8px 14px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+}}
+
+button.secondary:hover {{
+    background: var(--p24-subtle) !important;
+    border-color: var(--p24-ink) !important;
+}}
+
+button.primary {{
+    border-radius: 5px !important;
+    font-weight: 600 !important;
+}}
+
 .p24-feedback-box {{
     background: var(--p24-surface) !important;
     border: 1px solid var(--p24-border) !important;
@@ -672,6 +693,23 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 .p24-feedback-box .block {{
     border-color: var(--p24-border) !important;
+}}
+
+.p24-feedback-box button.secondary {{
+    border: 1px solid var(--p24-border-strong) !important;
+    background: var(--p24-surface) !important;
+    color: var(--p24-ink) !important;
+    border-radius: 5px !important;
+    padding: 10px 16px !important;
+    font-weight: 600 !important;
+    min-height: 42px !important;
+    align-self: flex-end !important;
+}}
+
+.p24-feedback-box button.secondary:hover {{
+    background: var(--p24-cobalt-soft) !important;
+    border-color: var(--p24-cobalt) !important;
+    color: var(--p24-cobalt) !important;
 }}
 
 .p24-feedback-box .p24-bare-html {{
