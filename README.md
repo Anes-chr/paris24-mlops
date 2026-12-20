@@ -2,6 +2,7 @@
 
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0B4F9C)
 ![Gradio 6.28](https://img.shields.io/badge/gradio-6.28-C99A2E)
+![Live App](https://img.shields.io/badge/Live%20App-Railway-0B4F9C)
 ![W&B Public](https://img.shields.io/badge/W%26B-Public%20Project-123456)
 ![Tests](https://img.shields.io/badge/pytest-27%20passed-2ea44f)
 ![Lint](https://img.shields.io/badge/ruff-passed-2ea44f)
@@ -16,10 +17,11 @@ Submitted for the **Software Engineering for Data Science (SEDS)** module, **2CS
 | Author | Chouari Mohammed Anes (2CS IASD, Group 4) |
 | Email | `ma.chouari@esi-sba.dz` |
 | Repository | https://github.com/Anes-chr/paris24-mlops |
+| Live Gradio App (Railway) | https://paris24-mlops-production.up.railway.app |
+| Hugging Face Space Portal | https://huggingface.co/spaces/anes-chr/paris24-mlops |
 | W&B Project (Public) | https://wandb.ai/chanmed002-esi-sba/paris24-mlops |
 | W&B Sweep (Medal Forecaster) | https://forge.coreweave.com/wandb/chanmed002-esi-sba/paris24-mlops/sweeps/03rri15h |
 | Technical Report (PDF) | [report/Paris24_MLOps_Report.pdf](report/Paris24_MLOps_Report.pdf) |
-| Hosting | Dockerized Gradio 6.28 service configured for Railway (dynamic `PORT`) |
 
 ## Architecture
 
@@ -98,6 +100,7 @@ flowchart LR
 | Unit and Integration Tests (`pytest tests -q`) | `27 passed` | Data, ML bundles, drift, alerts, UI charts (`14.63s`) |
 | Simulated Drift + Retraining Gate | Passed | `max_psi = 9.2349` (11/12 features drifted); worse LightGBM challenger (`1.9995`) rejected vs Ridge (`1.4506`) |
 | SMTP Incident Alert Delivery | `SENT` | Verified live via `smtp.gmail.com:587` STARTTLS to `ma.chouari@esi-sba.dz` |
+| Live Deployment (Railway) | HTTP 200 | Containerized Gradio app live at `paris24-mlops-production.up.railway.app` (141 components) |
 | Gradio UI Smoke Check | HTTP 200 | 6 tabs rendered cleanly with zero JS console or page errors |
 | W&B Public Visibility | Public | Unauthenticated GraphQL returned `USER_READ`; HTTP 200 verified |
 
@@ -147,7 +150,7 @@ python -m src.ml.retrain --dry-run-email --simulate-drift --offline
 - **Single Post-Pandemic Games Edition:** Medal forecasting trains on `n = 206` NOCs from Paris 2024 with historical features rolled through Rio 2016 (Tokyo 2020 is absent from the historical Kaggle release). Out-of-fold 90% quantile interval coverage is `77.7%` (below nominal `90%`) due to small sample size and skewed medal totals.
 - **Biometric Selection Bias:** After converting zero sentinels to `NaN`, `weight_kg` is missing for `97.16%` of Paris 2024 athletes. The `316` complete records belong exclusively to `Rugby Sevens`, so Twin Finder matches are scoped strictly to that cohort (disclosed inside AI Studio).
 - **Stateless Container Logs:** Local inference logs (`logs/inference_log.jsonl`) reside inside the container filesystem and reset on stateless redeploys; durable historical records persist in W&B when `WANDB_API_KEY` is configured.
-- **Hosting Platform:** Free-tier Hugging Face Gradio/Docker Spaces (`cpu-basic`) require a paid PRO plan (HTTP `402`). The repository ships a standard `Dockerfile` with dynamic `PORT` binding configured for container hosting on Railway.
+- **Hosting Platform:** Deployed live as a Docker container on Railway (`https://paris24-mlops-production.up.railway.app`). Because free-tier Hugging Face CPU/Docker Spaces require a PRO subscription (HTTP `402`), the Hugging Face Space (`https://huggingface.co/spaces/anes-chr/paris24-mlops`) serves a lightweight Static portal framing the live Railway service.
 
 ## Documentation
 

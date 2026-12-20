@@ -10,6 +10,8 @@
 \newcommand{\AcademicYear}{2026--2027}
 \newcommand{\RepoURL}{https://github.com/Anes-chr/paris24-mlops}
 \newcommand{\WandbURL}{https://wandb.ai/chanmed002-esi-sba/paris24-mlops}
+\newcommand{\LiveURL}{https://paris24-mlops-production.up.railway.app}
+\newcommand{\HFSpaceURL}{https://huggingface.co/spaces/anes-chr/paris24-mlops}
 
 % =========================================================================
 % Packages
@@ -104,8 +106,10 @@
 \textbf{Academic Year:} & \AcademicYear \\
 \textbf{Repository:} & \url{\RepoURL} \\
 \textbf{W\&B Project:} & \url{\WandbURL}\ (Public) \\
+\textbf{Live App (Railway):} & \url{\LiveURL} \\
+\textbf{HF Space Portal:} & \url{\HFSpaceURL} \\
 \textbf{Datasets:} & Paris 2024 Summer Olympics (Kaggle) + 120 Years of Olympic History (Kaggle, through 2016) \\
-\textbf{Deployment:} & Dockerized Gradio 6.28 Application, GitHub Actions CI/CD, Live SMTP Alerting \\
+\textbf{Deployment:} & Dockerized Gradio App on Railway, GitHub Actions CI/CD, Live SMTP Alerting \\
 \end{tabularx}
 \end{center}
 
@@ -461,6 +465,7 @@ Every layer of \texttt{paris24-mlops} was verified programmatically prior to sub
 \midrule
 Static Analysis (\texttt{ruff}) & \textbf{PASS} & \texttt{ruff check src app.py tests} exited \texttt{0} with zero findings. \\
 Automated Tests (\texttt{pytest}) & \textbf{27 passed} & Covers \texttt{test\_data}, \texttt{test\_ml}, \texttt{test\_drift}, \texttt{test\_alerts}, and \texttt{test\_ui\_charts} (\texttt{14.63s}). \\
+Live Deployment (Railway) & \textbf{HTTP 200} & \url{\LiveURL}\ serving Gradio 6.34 (\texttt{141} components); HF Static portal mirrors at \url{\HFSpaceURL}. \\
 UI Smoke & \textbf{HTTP 200} & Gradio served all 6 tabs with 0 JS console errors, 0 page errors, and verified reactive filters (\texttt{FRA + ALG}). \\
 Simulated Drift Retrain & \textbf{PASS} & \texttt{max\_psi = 9.2349}, challenger rejected (\texttt{1.9995} vs.\ \texttt{1.4506}), production bundle intact. \\
 SMTP Alert Delivery & \textbf{SENT} & Live TLS dispatch to \texttt{ma.chouari@esi-sba.dz} via \texttt{smtp.gmail.com:587}. \\

@@ -96,8 +96,8 @@ In the simulated drift test (`--simulate-drift --dry-run-email`), `11/12` numeri
 
 | Decision | Choice Made | Why |
 | --- | --- | --- |
-| Storage format | Local Parquet + joblib (`~3.9 MB` + `~10.5 MB`) | Fast cold start inside Gradio, Docker, and HF Spaces with no external database needed. |
-| Map rendering | Plotly `scatter_map` (OpenStreetMap) | Zero Mapbox API key dependency; works directly in CI, Docker, and public Spaces. |
+| Storage format | Local Parquet + joblib (`~3.9 MB` + `~10.5 MB`) | Fast cold start inside Gradio, Docker, and Railway with no external database needed. |
+| Map rendering | Plotly `scatter_map` (OpenStreetMap) | Zero Mapbox API key dependency; works directly in CI, Docker, and live Railway hosting. |
 | Logging durability | Background thread writing local JSONL + optional W&B | UI predictions never block or crash when W&B is slow or offline. |
 | Alerting transport | Stdlib `smtplib` + `.eml`/`.html` artifact export | Zero third-party email SDKs; dry-run and missing-env cases remain verifiable without faking delivery. |
 | Missing Paris biometrics | Convert `0 -> NaN` instead of imputing mean height/weight | Mean imputation distorts body distributions and feeds fabricated athletes into the Twin Finder. |
