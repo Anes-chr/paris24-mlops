@@ -406,9 +406,11 @@ theme = build_theme()
 demo = build_app()
 
 if __name__ == "__main__":
+    raw_port = os.getenv("PORT") or os.getenv("GRADIO_SERVER_PORT") or "7860"
+    default_host = "0.0.0.0" if os.getenv("PORT") else "127.0.0.1"
     demo.launch(
-        server_name=os.getenv("GRADIO_SERVER_NAME", "127.0.0.1"),
-        server_port=int(os.getenv("GRADIO_SERVER_PORT", "7860")),
+        server_name=os.getenv("GRADIO_SERVER_NAME", default_host),
+        server_port=int(raw_port),
         theme=theme,
         css=CUSTOM_CSS,
         head=HEAD_HTML,
