@@ -1,0 +1,132 @@
+{
+  "generated_at": "2026-12-20T07:51:07.460218+00:00",
+  "overall_passed": true,
+  "row_counts": {
+    "athletes": 11113,
+    "medals": 1044,
+    "medals_total": 92,
+    "schedules": 3895,
+    "venues": 35
+  },
+  "preprocess_audit": {
+    "height_zero_replaced": 6032,
+    "height_na_raw": 3,
+    "weight_zero_replaced": 10792,
+    "weight_na_raw": 5,
+    "both_height_weight_positive_paris24": 316,
+    "both_height_weight_positive_disciplines": {
+      "['Rugby Sevens']": 316
+    },
+    "medallists_is_medallist_false_excluded": 47,
+    "medal_total_csv_discrepancies": {
+      "INA": {
+        "medals_csv": 3,
+        "medals_total_csv": 2
+      }
+    },
+    "schedule_venue_aliases_applied": 2039,
+    "unmatched_schedule_venues": [
+      ""
+    ]
+  },
+  "checks": {
+    "unique_athlete_codes": {
+      "passed": true,
+      "duplicates": 0
+    },
+    "no_zero_physical_sentinels": {
+      "passed": true,
+      "remaining_height_zero": 0,
+      "remaining_weight_zero": 0
+    },
+    "physical_and_age_ranges": {
+      "passed": true,
+      "height_cm_range": [
+        140.0,
+        222.0
+      ],
+      "weight_kg_range": [
+        51.0,
+        113.0
+      ],
+      "age_range": [
+        11.0,
+        69.0
+      ],
+      "out_of_range_counts": {
+        "height_cm": 0,
+        "weight_kg": 0,
+        "age": 0
+      }
+    },
+    "schedule_dates": {
+      "passed": true,
+      "rows_with_start_date": 3895,
+      "end_before_start_count": 0,
+      "min_start_utc": "2024-07-24 13:00:00+00:00",
+      "max_end_utc": "2024-08-11 15:15:00+00:00"
+    },
+    "noc_iso3_coverage": {
+      "passed": true,
+      "all_nocs_total": 206,
+      "all_nocs_mapped_iso3": 204,
+      "all_nocs_iso3_pct": 99.03,
+      "medalling_nocs_total": 92,
+      "medalling_nocs_mapped_iso3": 90,
+      "medalling_nocs_iso3_pct": 97.83,
+      "unmapped_iso3_codes": [
+        "AIN",
+        "EOR"
+      ],
+      "unmapped_continent_codes": []
+    },
+    "referential_integrity": {
+      "passed": true,
+      "orphan_medal_nocs": [],
+      "orphan_schedule_venues": [],
+      "medals_total_sum": 1044,
+      "medals_rows": 1044,
+      "medals_sum_matches_rows": true
+    }
+  },
+  "null_rates_pct": {
+    "athletes": {
+      "height_cm": 54.31,
+      "weight_kg": 97.16,
+      "age": 0.0,
+      "country_code": 0.0,
+      "iso3": 0.62,
+      "primary_discipline": 0.0
+    },
+    "medals": {
+      "medal_date": 0.0,
+      "medal_type": 0.0,
+      "country_code": 0.0,
+      "discipline": 0.0,
+      "event": 0.0
+    },
+    "schedules": {
+      "start_date": 0.0,
+      "end_date": 0.05,
+      "venue": 0.0,
+      "lat": 0.05,
+      "lon": 0.05
+    }
+  },
+  "feature_tables": {
+    "noc_features": {
+      "rows": 206,
+      "nan_targets": 0,
+      "total_medals_sum": 1044
+    },
+    "athlete_archetypes": {
+      "rows": 85472,
+      "non_positive_height": 0,
+      "non_positive_weight": 0,
+      "by_source": {
+        "history": 85156,
+        "paris2024": 316
+      }
+    }
+  }
+}

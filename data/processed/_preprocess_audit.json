@@ -1,0 +1,21 @@
+{
+  "height_zero_replaced": 6032,
+  "height_na_raw": 3,
+  "weight_zero_replaced": 10792,
+  "weight_na_raw": 5,
+  "both_height_weight_positive_paris24": 316,
+  "both_height_weight_positive_disciplines": {
+    "['Rugby Sevens']": 316
+  },
+  "medallists_is_medallist_false_excluded": 47,
+  "medal_total_csv_discrepancies": {
+    "INA": {
+      "medals_csv": 3,
+      "medals_total_csv": 2
+    }
+  },
+  "schedule_venue_aliases_applied": 2039,
+  "unmatched_schedule_venues": [
+    ""
+  ]
+}
