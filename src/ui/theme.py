@@ -60,6 +60,19 @@ HEAD_HTML = """
     }
   });
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"], subtree: true });
+  document.addEventListener("click", function (e) {
+    var target = e.target;
+    if (!target || !target.closest) return;
+    if (target.closest("input") || target.closest(".token") || target.closest(".token-remove")) return;
+    var trigger = target.closest(".gradio-container .wrap-inner .icon-wrap, .gradio-container .wrap-inner .secondary-wrap, .gradio-container .wrap-inner");
+    if (!trigger) return;
+    var wrapInner = trigger.closest(".wrap-inner");
+    var input = wrapInner && wrapInner.querySelector("input[role='combobox']");
+    if (input) {
+      input.focus();
+      input.click();
+    }
+  });
 })();
 </script>
 """
@@ -324,12 +337,84 @@ html, body, .gradio-container, html.dark, body.dark, .dark .gradio-container {{
 .gradio-container input[type="number"],
 .gradio-container input[type="search"],
 .gradio-container textarea,
-.gradio-container select,
-.gradio-container .wrap-inner,
-.gradio-container .secondary-wrap {{
+.gradio-container select {{
     background: var(--p24-surface) !important;
     color: var(--p24-ink) !important;
     border-color: var(--p24-border-strong) !important;
+}}
+
+/* Dropdown boxes across all tabs: crisp outer border + clean focus ring + clickable arrow */
+.gradio-container .wrap-inner {{
+    background: var(--p24-surface) !important;
+    color: var(--p24-ink) !important;
+    border: 1px solid var(--p24-border-strong) !important;
+    border-radius: 5px !important;
+    min-height: 40px !important;
+    padding: 4px 10px !important;
+    cursor: pointer !important;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+}}
+
+.gradio-container .wrap-inner:hover {{
+    border-color: var(--p24-cobalt) !important;
+}}
+
+.gradio-container .wrap-inner:focus-within {{
+    border-color: var(--p24-cobalt) !important;
+    box-shadow: 0 0 0 2px rgba(11, 79, 156, 0.14) !important;
+}}
+
+.gradio-container .wrap-inner .secondary-wrap {{
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+}}
+
+.gradio-container .wrap-inner input,
+.gradio-container .wrap-inner input:focus,
+.gradio-container .wrap-inner input:focus-visible {{
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    color: var(--p24-ink) !important;
+    cursor: pointer !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+}}
+
+.gradio-container .wrap-inner .icon-wrap {{
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 24px !important;
+    height: 24px !important;
+    margin-left: 4px !important;
+    cursor: pointer !important;
+    color: var(--p24-muted) !important;
+    flex-shrink: 0 !important;
+}}
+
+.gradio-container .wrap-inner .icon-wrap svg {{
+    fill: var(--p24-muted) !important;
+    width: 18px !important;
+    height: 18px !important;
+}}
+
+/* Remove redundant nested form border inside global filter bar */
+.p24-filters-row .form,
+.p24-filters-row .block {{
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}}
+
+.p24-filters-row .block {{
+    padding: 4px 8px !important;
 }}
 
 /* Checkbox & Radio pills (Gold/Silver/Bronze etc.) */
@@ -439,6 +524,11 @@ html, body, .gradio-container, html.dark, body.dark, .dark .gradio-container {{
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {{
     outline: 2px solid var(--p24-cobalt) !important;
     outline-offset: 2px !important;
+}}
+
+.gradio-container .wrap-inner input:focus-visible {{
+    outline: none !important;
+    outline-offset: 0 !important;
 }}
 
 /* Masthead */
