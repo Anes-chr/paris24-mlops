@@ -19,24 +19,22 @@ pinned: false
 
 Analytics dashboard, predictive modeling suite, and drift-monitoring pipeline built on the Paris 2024 Summer Olympics dataset (`piterfm/paris-2024-olympic-summer-games`) combined with historical Olympic records (`heesoo37/120-years-of-olympic-history-athletes-and-results`, through Rio 2016).
 
-Built for the SEDS 2026 team project (2CS).
+Built as a solo project for the SEDS 2026 module (`2CS IASD Grp 4`).
 
 ## Links
 
-- GitHub Repository: `https://github.com/<your-username>/<your-repo>` (update after push)
-- Live App (Hugging Face Spaces): `https://huggingface.co/spaces/<your-hf-username>/<your-space>` (update after deploy)
+- GitHub Repository: https://github.com/Anes-chr/paris24-mlops
+- Hugging Face Space: https://huggingface.co/spaces/anes-chr/paris24-mlops
+- Live Hosted Gradio App: https://anes-chr-paris24-mlops.hf.space
 - W&B Project: https://forge.coreweave.com/wandb/chanmed002-esi-sba/paris24-mlops
 - W&B Sweep (Medal Forecaster): https://forge.coreweave.com/wandb/chanmed002-esi-sba/paris24-mlops/sweeps/03rri15h
 - Video Demo: `<add-video-link-after-recording>`
 
-## Team
+## Author
 
-| Member | Role | Main Areas |
-| --- | --- | --- |
-| `<Member 1>` | Data & Feature Engineering | Ingestion, validation, `src/data/`, W&B dataset lineage |
-| `<Member 2>` | Machine Learning | Medal forecaster, Sport DNA, clustering, SHAP, `src/ml/` |
-| `<Member 3>` | MLOps & Deployment | Drift detection, inference logging, SMTP alerts, CI/CD, Docker |
-| `<Member 4>` | Analytics & Gradio UI | Dashboard tabs, Plotly charts, theme, `src/ui/`, `app.py` |
+| Name | Group | GitHub | Email |
+| --- | --- | --- | --- |
+| Chouari Mohammed Anes | 2CS IASD Grp 4 | [@Anes-chr](https://github.com/Anes-chr) | `ma.chouari@esi-sba.dz` |
 
 ## Architecture
 
@@ -166,14 +164,14 @@ The container serves Gradio on `http://localhost:7860`.
 
 ## Deployment to Hugging Face Spaces
 
-Set `HF_TOKEN` (write access) and `HF_SPACE_REPO` (`username/space-name`) in `.env` or your shell, then run:
+Set `HF_TOKEN` (write access) and `HF_SPACE_REPO` (`anes-chr/paris24-mlops`) in `.env` or your shell, then run:
 
 ```bash
 # Preview which files will be uploaded without making network calls
-python scripts/deploy_hf.py --space-id username/space-name --dry-run
+python scripts/deploy_hf.py --space-id anes-chr/paris24-mlops --dry-run
 
 # Create (if needed) and upload to a Gradio SDK Space
-python scripts/deploy_hf.py --space-id username/space-name
+python scripts/deploy_hf.py --space-id anes-chr/paris24-mlops
 ```
 
 Automated sync on push to `main` is configured in `.github/workflows/deploy_hf.yml` and activates when the `HF_TOKEN` secret and `HF_SPACE_REPO` variable are set in GitHub.

@@ -4,11 +4,12 @@ Target runtime: **~6:00** (1080p, 1440x900 browser window, clean desktop, no per
 
 ## Pre-Recording Checklist
 
-- `app.py` running locally on `http://127.0.0.1:7860` (or live Hugging Face Space URL).
+- `app.py` running locally on `http://127.0.0.1:7860` (or live hosted Space: `https://anes-chr-paris24-mlops.hf.space`).
 - Browser tabs ready:
-  1. Gradio Dashboard (`http://127.0.0.1:7860`)
-  2. W&B Project (`https://forge.coreweave.com/wandb/chanmed002-esi-sba/paris24-mlops`)
-  3. VS Code / terminal ready in `Mini_project/` with `reports/alerts/` openable.
+  1. Gradio Dashboard (`https://anes-chr-paris24-mlops.hf.space` or `http://127.0.0.1:7860`)
+  2. GitHub Repository (`https://github.com/Anes-chr/paris24-mlops`)
+  3. W&B Project (`https://forge.coreweave.com/wandb/chanmed002-esi-sba/paris24-mlops`)
+  4. VS Code / terminal ready in `Mini_project/` with `reports/alerts/` openable.
 - Test run of `python -m src.ml.retrain --dry-run-email --simulate-drift --offline` completed once beforehand (or run live at 05:00).
 
 ---
@@ -17,7 +18,7 @@ Target runtime: **~6:00** (1080p, 1440x900 browser window, clean desktop, no per
 
 - **On screen:** README architecture Mermaid diagram or `app.py` landing screen (Tab 1).
 - **Voiceover:**
-  > "This is our Paris 2024 Olympics analytics and MLOps platform, built with Gradio 6.28, Plotly, scikit-learn/LightGBM, and Weights & Biases. It combines four interactive analytical views with three ML workflows and a closed-loop monitoring pipeline that checks for drift, gates retraining, and builds SMTP incident alerts."
+  > "This is my Paris 2024 Olympics analytics and MLOps platform, built with Gradio 6.28, Plotly, scikit-learn/LightGBM, and Weights & Biases. It combines four interactive analytical views with three ML workflows and a closed-loop monitoring pipeline that checks for drift, gates retraining, and builds SMTP incident alerts."
 
 ## Segment 2: Global Filters & Tab 1 - Overview (0:40 - 1:30)
 
@@ -35,7 +36,7 @@ Target runtime: **~6:00** (1080p, 1440x900 browser window, clean desktop, no per
   - Toggle the choropleth metric (`total`, `gold`, `medals_per_10_athletes`).
   - Switch the hierarchy chart between Sunburst and Treemap and click into a continent.
 - **Voiceover:**
-  > "Tab 2 handles geography. We built an explicit IOC-to-ISO3 table mapping 204 of 206 NOCs and 90 of 92 medalling countries, so nations like Germany, Netherlands, Switzerland, and Algeria render accurately instead of dropping off the map. Only AIN and EOR have no ISO-3 code. You can toggle raw totals, gold, and medals per 10 athletes, then drill down Continent to Country to Sport."
+  > "Tab 2 handles geography. I built an explicit IOC-to-ISO3 table mapping 204 of 206 NOCs and 90 of 92 medalling countries, so nations like Germany, Netherlands, Switzerland, and Algeria render accurately instead of dropping off the map. Only AIN and EOR have no ISO-3 code. You can toggle raw totals, gold, and medals per 10 athletes, then drill down Continent to Country to Sport."
 
 ## Segment 4: Tab 3 - Athletes & Data Quality Fix (2:10 - 2:55)
 
@@ -44,7 +45,7 @@ Target runtime: **~6:00** (1080p, 1440x900 browser window, clean desktop, no per
   - Search for one athlete with reported measurements and one athlete showing `Not reported`.
   - Hover over the Age violin plot and Gender parity bar chart.
 - **Voiceover:**
-  > "In the raw Paris 2024 CSV, missing height and weight were stored as zero: 6,032 height zeros and 10,792 weight zeros. Leaving zeros skews age and BMI plots. Our preprocessing converts them to NaN and records the exact counts in `reports/data_quality.json`, so cards print `Not reported` and fall back to monogram SVGs when remote photos fail."
+  > "In the raw Paris 2024 CSV, missing height and weight were stored as zero: 6,032 height zeros and 10,792 weight zeros. Leaving zeros skews age and BMI plots. Preprocessing converts them to NaN and records the exact counts in `reports/data_quality.json`, so cards print `Not reported` and fall back to monogram SVGs when remote photos fail."
 
 ## Segment 5: Tab 4 - Schedule & Venue Map (2:55 - 3:35)
 
@@ -63,7 +64,7 @@ Target runtime: **~6:00** (1080p, 1440x900 browser window, clean desktop, no per
   - **Sub-tab C (Delegation Clusters):** Show the PCA scatter (`k=3`, silhouette `0.265`) and rounded cluster summary table.
   - Click **Helpful** in the feedback panel and submit a short comment (`"Intervals match expected range"`).
 - **Voiceover:**
-  > "Tab 5 houses three ML workflows. First, the Medal Forecaster uses Ridge with alpha 10, which beat boosted trees with MAE 1.45 and R2 0.96 because trees cannot extrapolate USA's 126 medals on 206 countries. Second, Sport DNA was evaluated on a Rio 2016 temporal holdout across 10 sport families with 65% top-3 accuracy, because all 316 Paris 2024 athletes with both height and weight are Rugby Sevens. Third, KMeans groups delegations into three clusters. Submitting feedback links your rating to the prediction's event ID through our non-blocking logger."
+  > "Tab 5 houses three ML workflows. First, the Medal Forecaster uses Ridge with alpha 10, which beat boosted trees with MAE 1.45 and R2 0.96 because trees cannot extrapolate USA's 126 medals on 206 countries. Second, Sport DNA was evaluated on a Rio 2016 temporal holdout across 10 sport families with 65% top-3 accuracy, because all 316 Paris 2024 athletes with both height and weight are Rugby Sevens. Third, KMeans groups delegations into three clusters. Submitting feedback links your rating to the prediction's event ID through the non-blocking logger."
 
 ## Segment 7: Tab 6 - MLOps Health, W&B & Email Alert (4:45 - 6:00)
 
