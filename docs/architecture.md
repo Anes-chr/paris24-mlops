@@ -6,7 +6,7 @@ This document covers how data moves through `paris24-mlops`, how the ML bundles 
 
 ```text
 Mini_project/
-├── app.py                        # Gradio 6.28 entrypoint (6 tabs + global filters)
+├── app.py                        # Gradio 6.28 entrypoint (7 tabs + global filters)
 ├── configs/config.yaml           # Paths, W&B project, drift thresholds, SMTP defaults
 ├── pyproject.toml                # Ruff and pytest settings
 ├── requirements.txt              # Runtime dependencies
@@ -14,16 +14,16 @@ Mini_project/
 ├── Dockerfile                    # python:3.10-slim, non-root appuser, port 7860
 ├── docker-compose.yml            # One-command local launch
 ├── src/
-│   ├── data/                     # ingest, preprocess, validate, features, pipeline
-│   ├── ml/                       # train_medals, train_archetype, cluster_nocs, explain, registry, retrain
+│   ├── data/                     # ingest, preprocess, validate, features, pipeline, build_history_tables
+│   ├── ml/                       # train_medals, train_archetype, cluster_nocs, historical_twins, explain, registry, retrain
 │   ├── monitoring/               # drift (PSI/KS), logger (JSONL + W&B), alerts (SMTP)
-│   └── ui/                       # theme, components, charts, tabs/*
+│   └── ui/                       # theme, components, charts, tabs/* (incl. history.py)
 ├── data/
 │   ├── raw/                      # Ignored by git; SHA-256 recorded in manifest.json
 │   └── processed/                # Parquet tables shared by ML and UI
 ├── models/                       # Serialized joblib bundles loaded once by app.py
 ├── reports/                      # data_quality.json, ml_metrics.json, PNGs, alerts/
-├── tests/                        # 27 pytest tests (data, ML, drift, alerts, UI charts)
+├── tests/                        # 33 pytest tests (data, history, ML, drift, alerts, UI charts)
 ├── docs/                         # architecture.md, model_card.md
 ├── report/                       # Paris24_MLOps_Report.tex, .pdf, figures/
 ├── scripts/                      # deploy_hf.py
@@ -48,6 +48,12 @@ Orchestrated by `src/data/pipeline.py`:
 4. **Feature Engineering (`src/data/features.py`):**
    - `noc_features.parquet` (`206` rows, `0` NaN targets): pre-event delegation features (`n_athletes`, `n_events_entered`, `n_disciplines`, `n_coaches`, `coach_athlete_ratio`, `female_share`, `mean_age`, `is_host`, `continent`) plus historical rolling aggregates computed strictly through 2016 (`hist_medals_last3_avg`, `hist_gold_share`, `hist_appearances`, `hist_events_avg`) and medal targets (`total_medals`, `gold_medals`, `silver_medals`, `bronze_medals`).
    - `athlete_archetypes.parquet` (`85,472` rows: `85,156` historical through 2016 + `316` Paris 2024): strictly positive biometric rows mapped to 10 `sport_family` groups.
+5. **Aggregated Historical Rollups (`src/data/build_history_tables.py`):**
+   - Built separately so Railway serves 128 years of Olympic trends from `60.7 KB` of pre-aggregated Parquet files instead of loading the full raw `athlete_events.csv` (222,552 Summer rows) into RAM.
+   - `history_editions.parquet` (`30` rows, `7.6 KB`): `1896-2016` (including `1906` Intercalated Games) plus `2024`, deduplicating athletes on `(Year, ID)` and medals on `(Year, Event, NOC, Medal)` (`17,096` total medals; Paris 2024 matches `11,113` athletes, `1,044` medals, `45` separately counted disciplines vs `34` grouped sports in 2016).
+   - `history_noc_editions.parquet` (`3,016` rows, `42.1 KB`): country-by-edition athletes, sports, female share, and G/S/B/total medals (reusing `preprocess.py` ISO-3/continent mappings; `51` defunct/neutral team rows have `iso3=None`, only `UNK` has `continent="Unknown"`).
+   - `history_sport_trends.parquet` (`249` rows, `11.1 KB`): yearly sport-family counts, female share, mean age, height, and weight from `athlete_archetypes.parquet` (`2024` has 1 row: `Ball/Court Team`, `316` Rugby Sevens athletes).
+   - **Tokyo 2020 omission:** The underlying Kaggle historical dataset stops at Rio 2016, so `2020` is absent and explicitly annotated on the Historical Trends timeline.
 
 ## 3. ML Pipeline
 
@@ -59,7 +65,10 @@ Orchestrated by `src/data/pipeline.py`:
 - **Sport DNA Classifier (`src/ml/train_archetype.py`):**
   - All `316` Paris 2024 athletes with reported height and weight belong to `Rugby Sevens` (`Ball/Court Team`). Multi-class evaluation therefore uses a **Rio 2016 temporal holdout** (`74,191` train `<2016`; `10,956` test `2016`, 10 classes), refitting the deployed `LGBMClassifier` on all `85,147` historical records `<= 2016`.
   - Features: `age`, `height_cm`, `weight_kg`, `bmi`, `ponderal_index`, `sex`.
-  - Builds a standardized `NearestNeighbors` index (`k = 3`) over the `316` Paris 2024 athletes with reported biometrics for the Olympian Twin Finder (`nn_feature_cols` includes `sex_num`).
+  - Builds a standardized `NearestNeighbors` index (`k = 3`) over the `316` Paris 2024 athletes with reported biometrics inside `models/archetype_bundle.joblib`.
+- **Historical Twin Finder (`src/ml/historical_twins.py`):**
+  - Thread-safe lazy-cached numpy Euclidean search over standardized `float32` feature matrices (`~2.39 MB` total in RAM; average warm query `0.34 ms` to `3.10 ms`, zero sklearn/CatBoost/LightGBM imports at query time).
+  - Exposes `find_twins_by_pool(age, height_cm, weight_kg, sex, pool="all_history", k=3)` supporting 3 pools: `all_history` (`85,458` rows deduplicated on `(name, year, sport_family)` across 10 sport families, 1896-2024), `medallists` (`13,697` rows), and `paris2024` (`316` Rugby Sevens rows).
 - **Delegation Clustering (`src/ml/cluster_nocs.py`):**
   - Standardizes 10 delegation features, runs `KMeans` for `k` in `3..6`, selects `k = 3` by silhouette score (`0.265`), projects to 2D PCA (`0.672` variance explained: `PC1 = 0.561`, `PC2 = 0.110`), and labels clusters directly from centroid medians.
 - **Explainability (`src/ml/explain.py`) & Registry (`src/ml/registry.py`):**
@@ -69,7 +78,7 @@ Orchestrated by `src/data/pipeline.py`:
 ## 4. Closed-Loop MLOps Architecture
 
 ```text
-User Query (Gradio Tab 5)
+User Query (Gradio Tab 6: AI Studio)
     -> Prediction + Latency + Model Version
     -> InferenceLogger (queue thread, non-blocking)
          -> Append to logs/inference_log.jsonl
@@ -96,7 +105,11 @@ In the simulated drift test (`--simulate-drift --dry-run-email`), `11/12` numeri
 
 | Decision | Choice Made | Why |
 | --- | --- | --- |
-| Storage format | Local Parquet + joblib (`~3.9 MB` + `~10.5 MB`) | Fast cold start inside Gradio, Docker, and Railway with no external database needed. |
+| Historical trend storage | Pre-aggregated `history_*.parquet` (`60.7 KB`) | Serves 128-year views on Railway without loading 222k raw rows into container memory. |
+| Multi-pool Twin Finder | Lazy `float32` numpy Euclidean search (`~2.39 MB`) | Fast (`<4 ms`) matching across 85k+ Olympians without duplicating sklearn NearestNeighbors objects in RAM. |
+| Daily Medal Progression UI | Inline HTML + `css_template` + `js_on_load` | Eliminates headless Chromium offscreen `<iframe srcdoc>` blank rasterization; `MutationObserver` re-binds controls cleanly on filter updates. |
+| Tabs layout | 7 tabs (`Historical Trends` between `Schedule` and `AI Studio`) | Keeps 1896-2024 exploration dedicated while linking global NOC filter reactively into Overview, Global, and History. |
+| Storage format | Local Parquet + joblib (`~3.95 MB` + `~10.5 MB`) | Fast cold start inside Gradio, Docker, and Railway with no external database needed. |
 | Map rendering | Plotly `scatter_map` (OpenStreetMap) | Zero Mapbox API key dependency; works directly in CI, Docker, and live Railway hosting. |
 | Logging durability | Background thread writing local JSONL + optional W&B | UI predictions never block or crash when W&B is slow or offline. |
 | Alerting transport | Stdlib `smtplib` + `.eml`/`.html` artifact export | Zero third-party email SDKs; dry-run and missing-env cases remain verifiable without faking delivery. |

@@ -125,7 +125,7 @@ Descriptive sports dashboards rarely connect exploratory analytics with validate
 \begin{itemize}
   \item \textbf{Audited Data Pipeline:} Cleaning raw Kaggle CSVs resolved five structural defects, including zero-encoded missing biometrics (\texttt{6,032} heights, \texttt{10,792} weights), \texttt{47} invalid medallist rows, a medal-total mismatch for Indonesia (\texttt{INA}: 2 vs.\ 3), colliding generic event names (\texttt{288} vs.\ true \texttt{329} events), and \texttt{2,039} schedule venue aliases with zero orphan venues.
   \item \textbf{Explainable Modeling:} Under 5-fold stratified cross-validation (\texttt{n = 206} NOCs), regularized linear \texttt{Ridge(alpha=10.0)} achieved \texttt{CV MAE = 1.451}, \texttt{RMSE = 2.890}, and \texttt{R\textsuperscript{2} = 0.959}, outperforming tuned XGBoost (\texttt{1.840}), CatBoost (\texttt{1.996}), LightGBM (\texttt{2.048}), and Poisson regression (\texttt{2.840}) because tree ensembles cannot extrapolate beyond training-fold maxima. For 10-class Sport DNA classification, \texttt{LGBMClassifier} reached \texttt{Top-3 = 0.650} on the zero-leakage Rio 2016 temporal holdout (\texttt{n = 10,956}) and \texttt{0.633} on the Paris 2024 Rugby Sevens sanity cohort. \texttt{KMeans} (\texttt{k = 3}) segmented delegations with silhouette score \texttt{0.265}.
-  \item \textbf{Closed-Loop MLOps \& Web App:} A 6-tab Gradio 6.28 dashboard connects reactive global filters with local SHAP explanations, a non-blocking queue-backed \texttt{InferenceLogger}, Population Stability Index (PSI) and Kolmogorov--Smirnov (KS) drift monitoring, a promotion gate rejecting worse challengers, GitHub Actions CI/CD, and verified live SMTP delivery (\texttt{SENT} via \texttt{smtp.gmail.com:587}).
+  \item \textbf{Closed-Loop MLOps \& Web App:} A 7-tab Gradio 6.28 dashboard (including \emph{Historical Trends 1896--2024} and an inline JS medal race) connects reactive global filters with local SHAP explanations, a 3-pool Twin Finder (\texttt{85,458} historical athletes), a non-blocking queue-backed \texttt{InferenceLogger}, Population Stability Index (PSI) and Kolmogorov--Smirnov (KS) drift monitoring, a promotion gate rejecting worse challengers, GitHub Actions CI/CD, \texttt{33} passing tests, and verified live SMTP delivery (\texttt{SENT} via \texttt{smtp.gmail.com:587}).
 \end{itemize}
 \end{tcolorbox}
 
@@ -167,7 +167,7 @@ Rather than plotting one raw Paris 2024 CSV behind a basic demo form, this syste
 \textbf{Model Choice} & One default tree regressor & Benchmarks 6 regressors + Bayesian W\&B sweep + 3 classifiers + KMeans; selects \texttt{Ridge} for proven extrapolation accuracy. \\
 \textbf{Evaluation} & Random split with leakage risk & Strict Rio 2016 temporal holdout (\texttt{74,191} train / \texttt{10,956} test) and disclosed Rugby Sevens biometric scope. \\
 \textbf{Explainability} & Single point forecast & Local SHAP waterfalls, 90\% quantile intervals, and separate OOF residual vs.\ live What-If views. \\
-\textbf{MLOps Loop} & Local notebook, no alerts & Public W\&B registry, non-blocking logger, PSI/KS drift checks, challenger rejection gate, live SMTP alerts, CI/CD, Docker, and \texttt{27} tests. \\
+\textbf{MLOps Loop} & Local notebook, no alerts & Public W\&B registry, non-blocking logger, PSI/KS drift checks, challenger rejection gate, live SMTP alerts, CI/CD, Docker, and \texttt{33} tests. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -175,9 +175,9 @@ Rather than plotting one raw Paris 2024 CSV behind a basic demo form, this syste
 \subsection{Core Engineering Objectives}
 The system satisfies four functional pillars:
 \begin{enumerate}
-  \item \textbf{Descriptive Analytics (Tabs 1--4):} Replicate and extend core Olympic dashboard views inside Gradio 6.28 with shared reactive filters (NOC, Sport, Medal Type) covering KPIs, medal distributions, ISO-3 choropleth maps, continent-to-sport hierarchies, searchable athlete profile cards, age and gender parity distributions, competition Gantt schedules, and an OpenStreetMap venue map.
-  \item \textbf{Explainable Machine Learning (Tab 5):} Deliver three complementary interactive workflows: (a) \emph{NOC Medal Forecaster} with 90\% prediction intervals and local SHAP waterfalls, (b) \emph{Sport DNA Classifier \& Olympian Twin Finder} comparing physical attributes to medalist medians and nearest Paris 2024 athletes, and (c) \emph{Delegation Strategy Clustering} in 2D PCA space.
-  \item \textbf{Enterprise MLOps Loop (Tab 6 \& Backend):} Log experiments, hyperparameter sweeps, versioned artifacts, and inference events to Weights \& Biases; monitor feature distribution shift via PSI and KS tests; trigger challenger retraining gated against the active champion; and dispatch plain-text plus HTML incident emails over SMTP.
+  \item \textbf{Descriptive Analytics (Tabs 1--5):} Replicate and extend core Olympic dashboard views inside Gradio 6.28 with shared reactive filters (NOC, Sport, Medal Type) covering KPIs, an inline JS daily medal race, ISO-3 choropleth maps with a \emph{Paris 2024} / \emph{All-Time (1896--2024)} toggle, continent-to-sport hierarchies, searchable athlete profile cards with female-share milestones, competition Gantt schedules, an OpenStreetMap venue map, and a dedicated \emph{Historical Trends (1896--2024)} tab.
+  \item \textbf{Explainable Machine Learning (Tab 6):} Deliver three complementary interactive workflows: (a) \emph{NOC Medal Forecaster} with 90\% prediction intervals and local SHAP waterfalls, (b) \emph{Sport DNA Classifier \& Olympian Twin Finder} comparing physical attributes to medalist medians and nearest athletes across \texttt{All History} (\texttt{85,458}), \texttt{Medallists} (\texttt{13,697}), or \texttt{Paris 2024} (\texttt{316} Rugby Sevens), and (c) \emph{Delegation Strategy Clustering} in 2D PCA space.
+  \item \textbf{Enterprise MLOps Loop (Tab 7 \& Backend):} Log experiments, hyperparameter sweeps, versioned artifacts, and inference events to Weights \& Biases; monitor feature distribution shift via PSI and KS tests; trigger challenger retraining gated against the active champion; and dispatch plain-text plus HTML incident emails over SMTP.
   \item \textbf{Software Quality \& Portability:} Enforce linting (\texttt{ruff}), automated testing (\texttt{pytest}), containerized packaging (\texttt{Dockerfile} and \texttt{docker-compose.yml}), and GitHub Actions workflows for CI, deployment, and scheduled monitoring.
 \end{enumerate}
 
@@ -190,8 +190,8 @@ The system satisfies four functional pillars:
 \subsection{Source Datasets}
 Two public Kaggle datasets are ingested with SHA-256 manifests written to \texttt{data/raw/manifest.json}:
 \begin{enumerate}
-  \item \textbf{Paris 2024 Olympic Summer Games} (\href{https://www.kaggle.com/datasets/piterfm/paris-2024-olympic-summer-games}{Kaggle}): \texttt{piterfm/paris-2024-}\allowbreak\texttt{olympic-summer-games}, covering athletes (\texttt{11,113} rows), coaches, medallists, medal records (\texttt{1,044}), aggregated medal totals, competition schedules (\texttt{3,895}), and venues (\texttt{35}).
-  \item \textbf{120 Years of Olympic History} (\href{https://www.kaggle.com/datasets/heesoo37/120-years-of-olympic-history-athletes-and-results}{Kaggle}):\\ \texttt{heesoo37/120-years-of-olympic-history-athletes-and-results}, covering historical athlete-event records through Rio 2016 used strictly for pre-2024 rolling delegation statistics and multi-class Sport DNA training (\texttt{85,156} complete biometric records).
+  \item \textbf{Paris 2024 Olympic Summer Games} (\href{https://www.kaggle.com/datasets/piterfm/paris-2024-olympic-summer-games}{Kaggle}): \texttt{piterfm/paris-2024-olympic-\allowbreak summer-games}, covering athletes (\texttt{11,113} rows), coaches, medallists, medal records (\texttt{1,044}), aggregated medal totals, competition schedules (\texttt{3,895}), and venues (\texttt{35}).
+  \item \textbf{120 Years of Olympic History} (\href{https://www.kaggle.com/datasets/heesoo37/120-years-of-olympic-history-athletes-and-results}{Kaggle}):\\ \texttt{heesoo37/120-years-of-olympic-history-\allowbreak athletes-and-results}, covering historical athlete-event records through Rio 2016 used strictly for pre-2024 rolling delegation statistics and multi-class Sport DNA training (\texttt{85,156} complete biometric records).
 \end{enumerate}
 
 \subsection{Five Hidden Source Defects Fixed Before Modeling}
@@ -237,14 +237,15 @@ Programmatic auditing inside \texttt{src/data/preprocess.py} and \texttt{src/dat
 \section{Data Preparation, Validation \& Feature Engineering}
 
 \subsection{Processed Schema and Storage}
-The data pipeline (\texttt{src/data/pipeline.py}) emits compact, typed Parquet tables under \texttt{data/processed/} (total size $\approx 3.9\text{ MB}$), enabling fast container cold starts with no external database dependency (Table~\ref{tab:processed_tables}).
+The data pipeline (\texttt{src/data/pipeline.py} and \texttt{src/data/build\_history\_tables.py}) emits compact, typed Parquet tables under \texttt{data/processed/} (total size $\approx 3.95\text{ MB}$), enabling fast container cold starts with no external database dependency (Table~\ref{tab:processed_tables}).
 
 \begin{table}[H]
 \centering
-\caption{Validated Processed Tables and Feature Matrices in \texttt{data/processed/}.}
+\caption{Validated Processed Tables, Feature Matrices, and Historical Rollups in \texttt{data/processed/}.}
 \label{tab:processed_tables}
-\small
-\begin{tabularx}{\textwidth}{@{}L{5.1cm}rY@{}}
+\footnotesize
+\renewcommand{\arraystretch}{0.92}
+\begin{tabularx}{\textwidth}{@{}L{5.3cm}rY@{}}
 \toprule
 \textbf{Table} & \textbf{Rows} & \textbf{Key Columns \& Integrity Notes} \\
 \midrule
@@ -256,13 +257,17 @@ The data pipeline (\texttt{src/data/pipeline.py}) emits compact, typed Parquet t
 \midrule
 \texttt{noc\_features.parquet} & 206 & 13 pre-event + historical features (cutoff 2016) and medal targets; 0 NaN targets. \\
 \texttt{athlete\_archetypes.parquet} & 85,472 & \texttt{85,156} historical (\(\le 2016\)) + \texttt{316} Paris 2024 rows; 0 non-positive H/W values. \\
+\midrule
+\texttt{history\_editions.parquet} & 30 & \texttt{1896--2016} (incl.\ 1906) + \texttt{2024}; team-deduped medals (\texttt{17,096} total); Tokyo 2020 omitted (\texttt{7.6 KB}). \\
+\texttt{history\_noc\_editions.parquet} & 3,016 & Per-NOC edition athletes, sports, female share, and medals (\texttt{42.1 KB}). \\
+\texttt{history\_sport\_trends.parquet} & 249 & Sport-family yearly biometrics; \texttt{2024} holds Rugby Sevens only (\texttt{11.1 KB}). \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection{Automated Validation Suite (\texttt{reports/data\_quality.json})}
 Before modeling executes, \texttt{src/data/validate.py} enforces six blocking assertions (\texttt{overall\_passed: true}):
-\begin{itemize}
+\begin{itemize}[itemsep=1.5pt,topsep=2pt]
   \item \textbf{Unique Athlete Keys:} \texttt{0} duplicate athlete codes across \texttt{11,113} rows.
   \item \textbf{Zero-Sentinel Elimination:} \texttt{0} remaining zero values in \texttt{height\_cm} and \texttt{weight\_kg}.
   \item \textbf{Physical \& Age Bounds:} \texttt{height\_cm} $\in [140.0, 222.0]$, \texttt{weight\_kg} $\in [51.0, 113.0]$, \texttt{age} $\in [11.0, 69.0]$ (\texttt{0} out-of-range records).
@@ -272,7 +277,7 @@ Before modeling executes, \texttt{src/data/validate.py} enforces six blocking as
 \end{itemize}
 
 \subsection{Preventing Future Data Leakage with a 2016 Cutoff}
-Historical features for \texttt{noc\_features.parquet} are aggregated strictly through \textbf{Rio 2016} (no Paris 2024 outcome leakage). Pre-event delegation descriptors (\texttt{n\_athletes}, \texttt{n\_events\_entered}, \texttt{n\_disciplines}, \texttt{n\_coaches}, \texttt{coach\_athlete\_\allowbreak ratio}, \texttt{female\_share}, \texttt{mean\_age}, \texttt{is\_host}, and \texttt{continent}) are combined with four historical rolling variables (\texttt{hist\_medals\_\allowbreak last3\_avg}, \texttt{hist\_gold\_share}, \texttt{hist\_appearances}, and \texttt{hist\_events\_avg}). Note that the historical Kaggle file ends in 2016 and omits Tokyo 2020.
+Historical features for \texttt{noc\_features.parquet} are aggregated strictly through \textbf{Rio 2016} (no Paris 2024 outcome leakage). Pre-event delegation descriptors (\texttt{n\_athletes}, \texttt{n\_events\_\allowbreak entered}, \texttt{n\_disciplines}, \texttt{n\_coaches}, \texttt{coach\_\allowbreak athlete\_ratio}, \texttt{female\_share}, \texttt{mean\_age}, \texttt{is\_host}, and \texttt{continent}) are combined with four historical rolling variables (\texttt{hist\_medals\_\allowbreak last3\_avg}, \texttt{hist\_gold\_\allowbreak share}, \texttt{hist\_appearances}, and \texttt{hist\_events\_\allowbreak avg}). Note that the historical Kaggle file ends in 2016 and omits Tokyo 2020.
 
 \clearpage
 % =========================================================================
@@ -348,7 +353,7 @@ LogisticRegression & 0.238 & 0.237 & 0.230 & 0.232 & 0.584 & 2.024 \\
 }
 \end{table}
 
-On the external Paris 2024 sanity cohort (\texttt{n = 316} Rugby Sevens players), \texttt{LGBMClassifier} achieved \textbf{Top-3 accuracy = 0.633} (\texttt{Top-1 = 0.092}, mean true-class probability \texttt{0.148}), aligning closely with Rio 2016 Top-3 performance (\texttt{0.650}) given substantial physical overlap between Rugby Sevens, Athletics, Combat, and Rowing athletes. A standardized \texttt{NearestNeighbors(k=3)} index retrieves the three closest Paris 2024 athletes by Euclidean distance.
+On the external Paris 2024 sanity cohort (\texttt{n = 316} Rugby Sevens players), \texttt{LGBMClassifier} achieved \textbf{Top-3 accuracy = 0.633} (\texttt{Top-1 = 0.092}, mean true-class probability \texttt{0.148}), aligning closely with Rio 2016 Top-3 performance (\texttt{0.650}) given substantial physical overlap between Rugby Sevens, Athletics, Combat, and Rowing athletes. To overcome the single-sport Paris 2024 biometric limitation in interactive use, \texttt{src/ml/historical\_twins.py} provides a lazy-cached, vectorized \texttt{float32} Euclidean Twin Finder (\texttt{$\approx 2.39\text{ MB}$} in RAM, \texttt{0.34--3.10 ms} per query) spanning three selectable pools: \texttt{All History} (\texttt{85,458} deduplicated rows, 1896--2024), \texttt{Olympic Medallists} (\texttt{13,697} rows), and \texttt{Paris 2024} (\texttt{316} Rugby Sevens rows).
 
 \subsection{Delegation Strategy Clustering (\texttt{cluster\_nocs.py})}
 To uncover structural delegation profiles without medal labels, we standardize ten delegation features and fit \texttt{KMeans} over $k \in \{3, 4, 5, 6\}$. Silhouette scoring selected \textbf{$k = 3$ (\texttt{0.265})} ahead of $k=4$ (\texttt{0.250}), $k=5$ (\texttt{0.211}), and $k=6$ (\texttt{0.222}). A 2D PCA projection retains \textbf{67.2\%} of total variance (\texttt{PC1 = 0.561}, \texttt{PC2 = 0.110}), producing three interpretable groups named directly from centroid medians:
@@ -434,18 +439,18 @@ The codebase separates ingestion, modeling, monitoring, UI rendering, tests, and
 \toprule
 \textbf{Path} & \textbf{Responsibility} & \textbf{Key Outputs / Integration} \\
 \midrule
-\texttt{src/data/} (\texttt{ingest}, \texttt{preprocess}, \texttt{validate}, \texttt{features}, \texttt{pipeline}) & Kaggle download, SHA-256 manifest, \texttt{0 $\rightarrow$ NaN} fix, ISO-3/GPS mapping, validation & \texttt{data/processed/*.parquet}, \texttt{reports/data\_quality.json} \\
-\texttt{src/ml/} (\texttt{train\_medals}, \texttt{train\_archetype}, \texttt{cluster\_nocs}, \texttt{explain}, \texttt{registry}, \texttt{retrain}) & Multi-model CV benchmarks, local SHAP, W\&B artifact registry, drift-gated retraining & \texttt{models/*.joblib}, \texttt{reports/ml\_metrics.json}, \texttt{retrain\_last\_run.json} \\
+\texttt{src/data/} (\texttt{ingest}, \texttt{preprocess}, \texttt{validate}, \texttt{features}, \texttt{pipeline}, \texttt{build\_history\_tables}) & Kaggle download, SHA-256 manifest, \texttt{0 $\rightarrow$ NaN} fix, ISO-3/GPS mapping, 1896--2024 rollups & \texttt{data/processed/*.parquet}, \texttt{reports/data\_quality.json} \\
+\texttt{src/ml/} (\texttt{train\_medals}, \texttt{train\_archetype}, \texttt{historical\_twins}, \texttt{cluster\_nocs}, \texttt{explain}, \texttt{registry}, \texttt{retrain}) & Multi-model CV benchmarks, 3-pool Twin Finder, local SHAP, W\&B registry, drift-gated retraining & \texttt{models/*.joblib}, \texttt{reports/ml\_metrics.json}, \texttt{retrain\_last\_run.json} \\
 \texttt{src/monitoring/} (\texttt{drift}, \texttt{logger}, \texttt{alerts}) & PSI/KS tests, queue-backed JSONL + W\&B logger, stdlib SMTP incident sender & \texttt{logs/inference\_log.jsonl}, \texttt{reports/alerts/*.eml|.html} \\
-\texttt{app.py} \& \texttt{src/ui/} & Gradio 6.28 interface, editorial light theme, Plotly figures, 6 tabs + global filters & Interactive web service on \texttt{0.0.0.0:\$PORT} \\
-\texttt{tests/} & 27 automated checks across data, ML, drift, alerts, and UI charts & Verified in CI via \texttt{pytest} + \texttt{ruff} \\
+\texttt{app.py} \& \texttt{src/ui/} & Gradio 6.28 interface, editorial light theme, Plotly figures, 7 tabs + inline JS race + global filters & Interactive web service on \texttt{0.0.0.0:\$PORT} \\
+\texttt{tests/} & 33 automated checks across data, history tables, twin pools, ML, drift, alerts, and UI charts & Verified in CI via \texttt{pytest} + \texttt{ruff} \\
 \texttt{.github/workflows/} & \texttt{ci.yml}, \texttt{deploy\_hf.yml}, \texttt{monitor\_and\_retrain.yml} & Automated lint/test, deploy sync, weekly drift cron \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection{Interactive Dashboard Views (Gradio 6.28)}
-Global filters (\emph{Country NOC}, \emph{Sport}, \emph{Medal Type}, and \emph{Reset}) synchronize across Tabs 1--4. Verified with \texttt{FRA + ALG}, KPIs dynamically transition from \texttt{11,113 athletes / 206 countries / 329 events / 1,044 medals} to \texttt{647 athletes / 2 countries / 63 events / 67 medals (G: 18, S: 26, B: 23)}. Figures~\ref{fig:ui_analytics} and~\ref{fig:ui_ai_mlops} show rendered captures across the deployed dashboard tabs at \texttt{1440$\times$900} resolution.
+Global filters (\emph{Country NOC}, \emph{Sport}, \emph{Medal Type}, and \emph{Reset}) synchronize across Tabs 1--5. Verified with \texttt{FRA + ALG}, Paris 2024 KPIs update dynamically from \texttt{11,113 athletes / 206 countries / 329 events / 1,044 medals} to \texttt{647 athletes / 2 countries / 63 events / 67 medals (G: 18, S: 26, B: 23)}, while \emph{Historical Trends} zooms to \texttt{854} combined all-time medals. To prevent blank offscreen rendering in headless browsers, the \emph{Daily Medal Progression} bar race uses inline DOM HTML with \texttt{css\_template} and \texttt{js\_on\_load} plus a \texttt{MutationObserver} that re-binds playback controls across filter changes. Figures~\ref{fig:ui_analytics} and~\ref{fig:ui_ai_mlops} show representative tab captures at \texttt{1440$\times$900} resolution.
 
 \begin{figure}[H]
   \centering
@@ -486,9 +491,9 @@ Every layer of \texttt{paris24-mlops} was verified programmatically prior to sub
 \textbf{Check} & \textbf{Result} & \textbf{Evidence / Scope} \\
 \midrule
 Static Analysis (\texttt{ruff}) & \textbf{PASS} & \texttt{ruff check src app.py tests} exited \texttt{0} with zero findings. \\
-Automated Tests (\texttt{pytest}) & \textbf{27 passed} & Covers \texttt{test\_data}, \texttt{test\_ml}, \texttt{test\_drift}, \texttt{test\_alerts}, and \texttt{test\_ui\_charts} (\texttt{14.63s}). \\
-Live Deployment (Railway) & \textbf{HTTP 200} & \url{\LiveURL}\ serving Gradio 6.34 (\texttt{141} components); HF Static portal mirrors at \url{\HFSpaceURL}. \\
-UI Smoke & \textbf{HTTP 200} & Gradio served all 6 tabs with 0 JS console errors, 0 page errors, and verified reactive filters (\texttt{FRA + ALG}). \\
+Automated Tests (\texttt{pytest}) & \textbf{33 passed} & Covers \texttt{test\_data}, \texttt{test\_history}, \texttt{test\_ml}, \texttt{test\_drift}, isolated \texttt{test\_alerts}, and \texttt{test\_ui\_charts} (\texttt{0} skips from \texttt{Mini\_project/}). \\
+Live Deployment (Railway) & \textbf{HTTP 200} & \url{\LiveURL}\ serving Gradio 6.34; HF Static portal mirrors at \url{\HFSpaceURL}. \\
+UI Smoke & \textbf{HTTP 200} & Gradio served all 7 tabs, inline JS medal race (\texttt{Day 1/16 $\rightarrow$ 5/16}), All-Time toggle, and 3 twin pools with 0 JS/page errors. \\
 Simulated Drift Retrain & \textbf{PASS} & \texttt{max\_psi = 9.2349}, challenger rejected (\texttt{1.9995} vs.\ \texttt{1.4506}), production bundle intact. \\
 SMTP Alert Delivery & \textbf{SENT} & Live TLS dispatch to \texttt{ma.chouari@esi-sba.dz} via \texttt{smtp.gmail.com:587}. \\
 W\&B Public Visibility & \textbf{PUBLIC} & Unauthenticated GraphQL returned \texttt{USER\_READ}; HTTP 200 verified on public URL. \\
@@ -507,14 +512,14 @@ Secret \& Git Hygiene & \textbf{PASS} & \texttt{.env}, raw CSVs, \texttt{.venv/}
 \subsection{Limitations \& Future Work}
 \begin{enumerate}
   \item \textbf{Limited Sample for Medal Prediction Error Bounds (No Tokyo 2020 in Source Data):} This is a source-dataset boundary, not a code error. Because the historical Kaggle file ends at Rio 2016 and omits Tokyo 2020, the medal forecaster trains on a single post-pandemic edition (\texttt{n = 206} NOCs). That small sample makes the 90\% prediction interval cover \texttt{77.7\%} of countries out of fold. \emph{Future work:} add Tokyo 2020 and multi-edition panel data.
-  \item \textbf{Most Paris 2024 Athletes Are Missing Weight Measurements:} In the raw Paris 2024 Kaggle CSV, weight is omitted for \texttt{97.16\%} of athletes. Only \texttt{316} Rugby Sevens players report both height and weight, so Twin Finder matches come strictly from Rugby Sevens instead of inventing fake imputed values. \emph{Future work:} enrich athlete profiles from official sports federation records.
-  \item \textbf{Local Container Prediction Counter Resets on Redeploy (W\&B Already Active):} On the live Railway deployment, \texttt{WANDB\_API\_KEY} is already configured and active, so durable experiment runs and artifacts stay safely in W\&B. However, the on-disk \texttt{logs/inference\_log.jsonl} file read by Tab~6 lives inside Railway's ephemeral container disk and resets whenever the service restarts or redeploys. \emph{Future work:} back live request telemetry with a persistent volume or external database.
+  \item \textbf{Most Paris 2024 Athletes Are Missing Weight Measurements:} In the raw Paris 2024 Kaggle CSV, weight is omitted for \texttt{97.16\%} of athletes, leaving only \texttt{316} Rugby Sevens players with complete height and weight. Rather than inventing imputed measurements, the Twin Finder defaults to \texttt{All History 1896--2024} (\texttt{85,458} deduplicated rows across all 10 sport families) and retains \texttt{Olympic Medallists} (\texttt{13,697}) and \texttt{Paris 2024} (\texttt{316} Rugby Sevens) as explicit pools. \emph{Future work:} enrich Paris 2024 athlete profiles from official sports federation records.
+  \item \textbf{Local Container Prediction Counter Resets on Redeploy (W\&B Already Active):} On the live Railway deployment, \texttt{WANDB\_API\_KEY} is already configured and active, so durable experiment runs and artifacts stay safely in W\&B. However, the on-disk \texttt{logs/inference\_log.jsonl} file read by Tab~7 lives inside Railway's ephemeral container disk and resets whenever the service restarts or redeploys. \emph{Future work:} back live request telemetry with a persistent volume or external database.
   \item \textbf{What-If Sliders Show Associations, Not Guaranteed Cause and Effect:} The Medal Forecaster learns historical correlations (for example between delegation size and medals won). Changing a slider in the UI illustrates model sensitivity and should not be treated as causal proof that adding one coach guarantees an extra medal.
-  \item \textbf{Backend Runs on Railway Because Free Hugging Face Compute Requires PRO:} Free-tier Hugging Face CPU and Docker Spaces return HTTP \texttt{402 Payment Required}, so the containerized Gradio application runs primarily on \textbf{Railway} (\url{\LiveURL}). To provide a working Hugging Face Spaces link as well, a free \textbf{Static Space portal} (\url{\HFSpaceURL}) frames the live Railway app directly alongside quick links to the fullscreen dashboard, GitHub repository, W\&B project, and PDF report.
+  \item \textbf{Backend Runs on Railway Because Free Hugging Face Compute Requires PRO:} Free-tier Hugging Face CPU and Docker Spaces return HTTP \texttt{402 Payment Required}, so the containerized Gradio application runs primarily on \textbf{Railway} (\url{\LiveURL}). To provide a working Hugging Face Spaces link as well, a free \textbf{Static Space portal} (hosted at \href{\HFSpaceURL}{\texttt{anes-chr/paris24-mlops}}) frames the live Railway app directly alongside quick links to the fullscreen dashboard, GitHub repository, W\&B project, and PDF report.
 \end{enumerate}
 
 \subsection{Conclusion}
-\texttt{paris24-mlops} demonstrates how descriptive sports analytics, explainable machine learning, and production MLOps fit together cleanly in a single, maintainable repository. Systematic auditing eliminated five subtle defects in the Paris 2024 Kaggle release before any model was trained. Evaluating models under strict validation rules showed that regularized \texttt{Ridge(alpha=10.0)} outperforms gradient boosted trees on small, right-tailed country counts (\texttt{MAE = 1.451}, \texttt{R\textsuperscript{2} = 0.959}), while temporal holdout evaluation keeps Sport DNA reporting honest across all 10 sport families (\texttt{Top-3 = 0.650}). Integrated with Gradio 6.28, public W\&B artifact versioning, PSI/KS drift gating, live SMTP incident delivery, Docker packaging, and 27 passing tests, the platform provides a complete, reproducible reference for deployed data science systems.
+\texttt{paris24-mlops} demonstrates how descriptive sports analytics, explainable machine learning, and production MLOps fit together cleanly in a single, maintainable repository. Systematic auditing eliminated five subtle defects in the Paris 2024 Kaggle release before any model was trained. Evaluating models under strict validation rules showed that regularized \texttt{Ridge(alpha=10.0)} outperforms gradient boosted trees on small, right-tailed country counts (\texttt{MAE = 1.451}, \texttt{R\textsuperscript{2} = 0.959}), while temporal holdout evaluation keeps Sport DNA reporting honest across all 10 sport families (\texttt{Top-3 = 0.650}). Integrated with Gradio 6.28 (7 tabs spanning 1896--2024 history and inline medal-race animation), a 3-pool historical Twin Finder, public W\&B artifact versioning, PSI/KS drift gating, live SMTP incident delivery, Docker packaging, and 33 passing tests, the platform provides a complete, reproducible reference for deployed data science systems.
 
 % =========================================================================
 % REFERENCES
