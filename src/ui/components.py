@@ -314,6 +314,7 @@ def render_animated_medal_race(medals_df: Any, top_n: int = 10) -> str:
     Avoids Gradio 6's gr.Plot bug that drops Plotly animation frames on render.
     """
     import json
+
     import pandas as pd
 
     if medals_df is None or not isinstance(medals_df, pd.DataFrame) or medals_df.empty:
