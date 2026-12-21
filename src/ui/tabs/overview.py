@@ -35,6 +35,7 @@ def render_history_context_strip(
     if selected_nocs and "country_code" in df.columns:
         sub = df[df["country_code"].astype(str).isin(selected_nocs)]
         if sub.empty:
+            lead = "Paris 2024 shown here."
             text = "No 1896-2024 historical records found for the selected NOC filter (Tokyo 2020 omitted from Kaggle history)."
         else:
             parts = []
@@ -46,17 +47,19 @@ def render_history_context_strip(
                     parts.append(f"{code}: {med:,} medals across {eds} editions")
             if len(selected_nocs) > 4:
                 parts.append(f"+{len(selected_nocs) - 4} more NOCs")
-            text = " | ".join(parts) + " (1896-2024, excl. Tokyo 2020)."
+            lead = "Paris 2024 shown here."
+            text = "All-time totals in the Historical Trends tab (1896-2024, excl. Tokyo 2020): " + " | ".join(parts) + "."
     else:
         n_ed = int(df["year"].nunique())
         total_hist = int(df["total"].sum())
+        lead = "All charts on this tab show Paris 2024 only."
         text = (
-            f"{n_ed} Summer editions (1896-2024, incl. 1906), "
-            f"{total_hist:,} deduplicated medals awarded. Tokyo 2020 omitted from Kaggle history."
+            f"See the Historical Trends tab for 1896-2024 data "
+            f"({n_ed} editions, incl. 1906, {total_hist:,} deduplicated medals; Tokyo 2020 omitted)."
         )
     return (
         '<div class="p24-callout" style="margin:-4px 0 14px 0;padding:8px 14px;font-size:12.5px;">'
-        f"<strong>1896-2024 context:</strong> {html.escape(text)}"
+        f"<strong>{html.escape(lead)}</strong> {html.escape(text)}"
         "</div>"
     )
 
@@ -100,7 +103,7 @@ def compute_overview_kpis(
             gold = int((norm == "Gold").sum())
             silver = int((norm == "Silver").sum())
             bronze = int((norm == "Bronze").sum())
-        medals_sub = f"G {gold:,} / S {silver:,} / B {bronze:,}"
+        medals_sub = f"G {gold:,} / S {silver:,} / B {bronze:,} · Paris 2024"
     else:
         total_medals = 0
         medals_sub = "No medals in filter"
