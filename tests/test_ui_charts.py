@@ -75,6 +75,29 @@ def test_all_chart_builders_real_and_empty(processed_dir: Path, models_dir: Path
         assert isinstance(fig_empty, go.Figure), f"{fn.__name__} did not return go.Figure on empty data"
 
 
+def test_historical_chart_builders_real_and_empty(processed_dir: Path) -> None:
+    editions = pd.read_parquet(processed_dir / "history_editions.parquet")
+    noc_editions = pd.read_parquet(processed_dir / "history_noc_editions.parquet")
+    sport_trends = pd.read_parquet(processed_dir / "history_sport_trends.parquet")
+    empty_df = pd.DataFrame()
+
+    cases = [
+        (charts.make_history_growth_chart, (editions, "n_athletes"), (empty_df, "n_athletes")),
+        (charts.make_history_gender_parity_chart, (editions,), (empty_df,)),
+        (charts.make_history_noc_trajectory, (noc_editions, ["FRA", "ALG"]), (empty_df, None)),
+        (
+            charts.make_history_sport_evolution,
+            (sport_trends, "Aquatics", "mean_height_cm"),
+            (empty_df, "Aquatics", "mean_height_cm"),
+        ),
+    ]
+    for fn, real_args, empty_args in cases:
+        fig_real = fn(*real_args)
+        fig_empty = fn(*empty_args)
+        assert isinstance(fig_real, go.Figure), f"{fn.__name__} failed on real data"
+        assert isinstance(fig_empty, go.Figure), f"{fn.__name__} failed on empty data"
+
+
 def test_render_athlete_card_handles_nan_and_escapes_html() -> None:
     row = {
         "name": "<script>alert(1)</script> Alice",

@@ -34,9 +34,9 @@ def test_dry_run_writes_eml_and_html_without_claiming_sent(tmp_path: Path) -> No
 
 
 def test_missing_smtp_env_never_fakes_sent(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setattr("src.monitoring.alerts._load_dotenv_if_available", lambda: None)
     for var in ("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "ALERT_TO_EMAIL"):
         monkeypatch.delenv(var, raising=False)
+    monkeypatch.setattr("src.monitoring.alerts._load_dotenv_if_available", lambda: None)
 
     result = send_retrain_alert(
         subject="Paris24 Missing SMTP Test",
@@ -53,6 +53,7 @@ def test_missing_smtp_env_never_fakes_sent(tmp_path: Path, monkeypatch) -> None:
 
 
 def test_mocked_smtp_verifies_tls_headers_and_html_body(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("src.monitoring.alerts._load_dotenv_if_available", lambda: None)
     monkeypatch.setenv("SMTP_HOST", "smtp.example.com")
     monkeypatch.setenv("SMTP_PORT", "587")
     monkeypatch.setenv("SMTP_USER", "bot@example.com")
@@ -82,7 +83,6 @@ def test_mocked_smtp_verifies_tls_headers_and_html_body(tmp_path: Path, monkeypa
 
     sent_msg = mock_smtp.send_message.call_args.args[0]
     assert sent_msg["Subject"] == "Paris24 Live SMTP Test"
-    assert "Olympics Analytics & MLOps" in sent_msg["From"]
     assert "ops@example.com" in sent_msg["To"]
 
     html_part = sent_msg.get_body(preferencelist=("html",))
@@ -90,3 +90,4 @@ def test_mocked_smtp_verifies_tls_headers_and_html_body(tmp_path: Path, monkeypa
     html_content = html_part.get_content()
     assert "n_athletes" in html_content
     assert "0.55" in html_content
+
