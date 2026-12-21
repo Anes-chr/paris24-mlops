@@ -8,11 +8,10 @@ import gradio as gr
 import pandas as pd
 
 from src.ui.charts import (
-    make_cumulative_medal_race,
     make_medal_donut,
     make_top_standings_bar,
 )
-from src.ui.components import render_kpi_strip, render_section_head
+from src.ui.components import render_animated_medal_race, render_kpi_strip, render_section_head
 
 
 def compute_overview_kpis(
@@ -122,11 +121,11 @@ def build_overview_tab(
     gr.HTML(
         value=render_section_head(
             "Daily Medal Progression",
-            "Use the play button beneath the timeline to step through cumulative medals by day.",
+            "Press Play or drag the slider to animate cumulative medals day by day.",
         ),
         elem_classes=["p24-bare-html"],
     )
-    race_plot = gr.Plot(value=make_cumulative_medal_race(medals_df, top_n=10), show_label=False)
+    race_plot = gr.HTML(value=render_animated_medal_race(medals_df, top_n=10), elem_classes=["p24-bare-html"])
 
     gr.HTML(
         value=render_section_head("Leading Delegations"),
@@ -160,6 +159,6 @@ def refresh_overview_tab(
         render_kpi_strip(kpis),
         make_medal_donut(medals_df),
         make_top_standings_bar(medals_total_df, top_n=10),
-        make_cumulative_medal_race(medals_df, top_n=10),
+        render_animated_medal_race(medals_df, top_n=10),
         _standings_preview(medals_total_df, top_n=15),
     )

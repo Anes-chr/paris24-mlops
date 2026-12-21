@@ -306,3 +306,251 @@ def render_html_table(headers: list[str], rows: list[list[Any]]) -> str:
         f'<tbody>{"".join(tbody_rows)}</tbody>'
         "</table></div>"
     )
+
+
+def render_animated_medal_race(medals_df: Any, top_n: int = 10) -> str:
+    """Render a smooth self-contained HTML/JS bar-chart race inside a sandboxed iframe.
+
+    Avoids Gradio 6's gr.Plot bug that drops Plotly animation frames on render.
+    """
+    import json
+    import pandas as pd
+
+    if medals_df is None or not isinstance(medals_df, pd.DataFrame) or medals_df.empty:
+        return '<div class="p24-empty-card">No dated medal records match the current filters.</div>'
+
+    date_col = next((c for c in ("medal_date", "date") if c in medals_df.columns), None)
+    country_col = next((c for c in ("country", "country_code", "noc") if c in medals_df.columns), None)
+    if not date_col or not country_col:
+        return '<div class="p24-empty-card">Medal date or country column is unavailable.</div>'
+
+    df = medals_df[[date_col, country_col]].copy()
+    df["_date"] = pd.to_datetime(df[date_col], errors="coerce").dt.normalize()
+    df = df.dropna(subset=["_date", country_col])
+    if df.empty:
+        return '<div class="p24-empty-card">No valid medal dates in the current selection.</div>'
+
+    top_countries = df[country_col].astype(str).value_counts().head(top_n).index.tolist()
+    df = df[df[country_col].astype(str).isin(top_countries)].copy()
+    df[country_col] = df[country_col].astype(str)
+    daily = df.groupby(["_date", country_col]).size().rename("daily").reset_index()
+
+    all_dates = sorted(daily["_date"].unique())
+    if not all_dates:
+        return '<div class="p24-empty-card">No daily medal timeline available.</div>'
+
+    idx = pd.MultiIndex.from_product([all_dates, top_countries], names=["_date", country_col])
+    full = daily.set_index(["_date", country_col]).reindex(idx, fill_value=0).reset_index()
+    full = full.sort_values(["_date", country_col])
+    full["cumulative"] = full.groupby(country_col)["daily"].cumsum()
+    full["date_label"] = full["_date"].dt.strftime("%Y-%m-%d")
+
+    date_labels = sorted(full["date_label"].unique().tolist())
+    max_val = max(1, int(full["cumulative"].max()))
+
+    palette = [
+        "#0B4F9C", "#C99A2E", "#4A6FA5", "#A96B3D", "#2E7D6B",
+        "#6B5B95", "#8D99AE", "#B56576", "#3D7EA6", "#5E7B4F",
+    ]
+    color_map = {c: palette[i % len(palette)] for i, c in enumerate(top_countries)}
+
+    frames = []
+    for dlabel in date_labels:
+        sub = full[full["date_label"] == dlabel].sort_values(["cumulative", country_col], ascending=[False, True])
+        rows = [
+            {"country": str(r[country_col]), "value": int(r["cumulative"])}
+            for _, r in sub.iterrows()
+        ]
+        frames.append({"date": dlabel, "rows": rows})
+
+    n_rows = len(top_countries)
+    row_h = 34
+    chart_h = max(120, n_rows * row_h + 10)
+    iframe_h = chart_h + 122
+
+    payload_json = json.dumps(
+        {
+            "frames": frames,
+            "countries": top_countries,
+            "colors": color_map,
+            "maxVal": max_val,
+            "rowH": row_h,
+            "title": f"Daily Cumulative Medal Race (Top {n_rows})",
+        },
+        ensure_ascii=False,
+    ).replace("</", "<\\/")
+
+    srcdoc = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  html, body {{
+    background: #FFFFFF; color: #172033;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+    padding: 16px 20px 14px 20px; overflow: hidden;
+  }}
+  .head {{
+    display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px;
+  }}
+  .title {{ font-size: 15px; font-weight: 650; color: #172033; }}
+  .date-badge {{
+    font-size: 14px; font-weight: 700; color: #0B4F9C;
+    background: #E9F0F8; border: 1px solid #C2D4EB;
+    padding: 3px 10px; border-radius: 5px; font-variant-numeric: tabular-nums;
+  }}
+  .stage {{ position: relative; height: {chart_h}px; width: 100%; }}
+  .bar-row {{
+    position: absolute; left: 0; right: 0; height: 26px;
+    display: flex; align-items: center; gap: 10px;
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }}
+  .cname {{
+    width: 148px; flex-shrink: 0; text-align: right;
+    font-size: 12.5px; font-weight: 600; color: #323C4F;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }}
+  .track {{
+    flex: 1; height: 22px; background: #F0EFE9; border-radius: 4px;
+    position: relative; overflow: visible;
+  }}
+  .fill {{
+    height: 100%; border-radius: 4px; min-width: 2px;
+    transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }}
+  .cval {{
+    width: 44px; flex-shrink: 0; font-size: 12.5px; font-weight: 700;
+    color: #172033; font-variant-numeric: tabular-nums;
+  }}
+  .controls {{
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid #E2E0D8;
+  }}
+  button {{
+    cursor: pointer; font-size: 12.5px; font-weight: 600;
+    padding: 6px 14px; border-radius: 5px;
+    border: 1px solid #CBC7BA; background: #FFFFFF; color: #172033;
+    transition: background 120ms ease, border-color 120ms ease;
+  }}
+  button.play {{ background: #0B4F9C; border-color: #0B4F9C; color: #FFFFFF; min-width: 82px; }}
+  button.play:hover {{ background: #093F7D; }}
+  button:hover {{ border-color: #0B4F9C; }}
+  input[type="range"] {{ flex: 1; accent-color: #0B4F9C; cursor: pointer; }}
+  .step-lbl {{
+    font-size: 12px; color: #647084; font-variant-numeric: tabular-nums; min-width: 68px; text-align: right;
+  }}
+</style>
+</head>
+<body>
+  <div class="head">
+    <span class="title" id="race-title"></span>
+    <span class="date-badge" id="race-date"></span>
+  </div>
+  <div class="stage" id="race-stage"></div>
+  <div class="controls">
+    <button type="button" class="play" id="btn-play">&#9654; Play</button>
+    <button type="button" id="btn-reset">&#8634; Restart</button>
+    <input type="range" id="race-slider" min="0" value="0" step="1" aria-label="Medal race date">
+    <span class="step-lbl" id="race-step"></span>
+  </div>
+<script>
+(() => {{
+  const DATA = {payload_json};
+  const frames = DATA.frames;
+  const maxVal = Math.max(1, DATA.maxVal);
+  const rowH = DATA.rowH;
+  const stage = document.getElementById("race-stage");
+  const titleEl = document.getElementById("race-title");
+  const dateEl = document.getElementById("race-date");
+  const stepEl = document.getElementById("race-step");
+  const slider = document.getElementById("race-slider");
+  const btnPlay = document.getElementById("btn-play");
+  const btnReset = document.getElementById("btn-reset");
+
+  titleEl.textContent = DATA.title;
+  slider.max = String(Math.max(0, frames.length - 1));
+
+  const rowEls = {{}};
+  DATA.countries.forEach((c, i) => {{
+    const row = document.createElement("div");
+    row.className = "bar-row";
+    row.style.transform = `translateY(${{i * rowH}}px)`;
+    const lbl = document.createElement("div");
+    lbl.className = "cname";
+    lbl.textContent = c;
+    const track = document.createElement("div");
+    track.className = "track";
+    const fill = document.createElement("div");
+    fill.className = "fill";
+    fill.style.background = DATA.colors[c] || "#0B4F9C";
+    fill.style.width = "0%";
+    track.appendChild(fill);
+    const val = document.createElement("div");
+    val.className = "cval";
+    val.textContent = "0";
+    row.appendChild(lbl);
+    row.appendChild(track);
+    row.appendChild(val);
+    stage.appendChild(row);
+    rowEls[c] = {{ row, fill, val }};
+  }});
+
+  let idx = 0;
+  let timer = null;
+
+  function renderFrame(i) {{
+    idx = Math.max(0, Math.min(frames.length - 1, i));
+    const f = frames[idx];
+    dateEl.textContent = f.date;
+    stepEl.textContent = `Day ${{idx + 1}}/${{frames.length}}`;
+    slider.value = String(idx);
+    f.rows.forEach((item, rank) => {{
+      const el = rowEls[item.country];
+      if (!el) return;
+      el.row.style.transform = `translateY(${{rank * rowH}}px)`;
+      const pct = Math.max(0, (item.value / maxVal) * 100);
+      el.fill.style.width = `${{pct.toFixed(2)}}%`;
+      el.val.textContent = item.value.toLocaleString();
+    }});
+  }}
+
+  function stop() {{
+    if (timer !== null) {{
+      clearInterval(timer);
+      timer = null;
+    }}
+    btnPlay.innerHTML = "&#9654; Play";
+  }}
+
+  function play() {{
+    if (timer !== null) {{ stop(); return; }}
+    if (idx >= frames.length - 1) idx = 0;
+    renderFrame(idx);
+    btnPlay.innerHTML = "&#10074;&#10074; Pause";
+    timer = setInterval(() => {{
+      if (idx >= frames.length - 1) {{
+        stop();
+        return;
+      }}
+      renderFrame(idx + 1);
+    }}, 520);
+  }}
+
+  btnPlay.addEventListener("click", play);
+  btnReset.addEventListener("click", () => {{ stop(); renderFrame(0); }});
+  slider.addEventListener("input", () => {{ stop(); renderFrame(parseInt(slider.value, 10) || 0); }});
+
+  renderFrame(0);
+}})();
+</script>
+</body>
+</html>"""
+
+    escaped = html.escape(srcdoc, quote=True)
+    return (
+        f'<div style="border:1px solid #E2E0D8;border-radius:6px;overflow:hidden;background:#FFFFFF;">'
+        f'<iframe srcdoc="{escaped}" title="Daily Cumulative Medal Race" '
+        f'style="width:100%;height:{iframe_h}px;border:0;display:block;background:#FFFFFF;" '
+        f'sandbox="allow-scripts"></iframe></div>'
+    )
