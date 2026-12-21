@@ -309,9 +309,11 @@ def render_html_table(headers: list[str], rows: list[list[Any]]) -> str:
 
 
 def render_animated_medal_race(medals_df: Any, top_n: int = 10) -> str:
-    """Render a smooth self-contained HTML/JS bar-chart race inside a sandboxed iframe.
+    """Render an inline DOM bar-chart race with pre-rendered frame 0 and data payload.
 
-    Avoids Gradio 6's gr.Plot bug that drops Plotly animation frames on render.
+    Paired with MEDAL_RACE_CSS and MEDAL_RACE_JS on gr.HTML in overview.py so it
+    renders on first paint without an iframe compositor layer (fixes blank
+    offscreen full-page screenshots and CSP/proxy iframe quirks).
     """
     import json
 
@@ -367,191 +369,279 @@ def render_animated_medal_race(medals_df: Any, top_n: int = 10) -> str:
     n_rows = len(top_countries)
     row_h = 34
     chart_h = max(120, n_rows * row_h + 10)
-    iframe_h = chart_h + 122
+    title = f"Daily Cumulative Medal Race (Top {n_rows})"
 
-    payload_json = json.dumps(
-        {
-            "frames": frames,
-            "countries": top_countries,
-            "colors": color_map,
-            "maxVal": max_val,
-            "rowH": row_h,
-            "title": f"Daily Cumulative Medal Race (Top {n_rows})",
-        },
-        ensure_ascii=False,
-    ).replace("</", "<\\/")
+    payload = {
+        "frames": frames,
+        "countries": top_countries,
+        "colors": color_map,
+        "maxVal": max_val,
+        "rowH": row_h,
+        "title": title,
+    }
+    payload_attr = html.escape(json.dumps(payload, ensure_ascii=False), quote=True)
 
-    srcdoc = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<style>
-  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-  html, body {{
-    background: #FFFFFF; color: #172033;
-    font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
-    padding: 16px 20px 14px 20px; overflow: hidden;
-  }}
-  .head {{
-    display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px;
-  }}
-  .title {{ font-size: 15px; font-weight: 650; color: #172033; }}
-  .date-badge {{
-    font-size: 14px; font-weight: 700; color: #0B4F9C;
-    background: #E9F0F8; border: 1px solid #C2D4EB;
-    padding: 3px 10px; border-radius: 5px; font-variant-numeric: tabular-nums;
-  }}
-  .stage {{ position: relative; height: {chart_h}px; width: 100%; }}
-  .bar-row {{
-    position: absolute; left: 0; right: 0; height: 26px;
-    display: flex; align-items: center; gap: 10px;
-    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
-  }}
-  .cname {{
-    width: 148px; flex-shrink: 0; text-align: right;
-    font-size: 12.5px; font-weight: 600; color: #323C4F;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }}
-  .track {{
-    flex: 1; height: 22px; background: #F0EFE9; border-radius: 4px;
-    position: relative; overflow: visible;
-  }}
-  .fill {{
-    height: 100%; border-radius: 4px; min-width: 2px;
-    transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
-  }}
-  .cval {{
-    width: 44px; flex-shrink: 0; font-size: 12.5px; font-weight: 700;
-    color: #172033; font-variant-numeric: tabular-nums;
-  }}
-  .controls {{
-    display: flex; align-items: center; gap: 10px;
-    margin-top: 12px; padding-top: 12px; border-top: 1px solid #E2E0D8;
-  }}
-  button {{
-    cursor: pointer; font-size: 12.5px; font-weight: 600;
-    padding: 6px 14px; border-radius: 5px;
-    border: 1px solid #CBC7BA; background: #FFFFFF; color: #172033;
-    transition: background 120ms ease, border-color 120ms ease;
-  }}
-  button.play {{ background: #0B4F9C; border-color: #0B4F9C; color: #FFFFFF; min-width: 82px; }}
-  button.play:hover {{ background: #093F7D; }}
-  button:hover {{ border-color: #0B4F9C; }}
-  input[type="range"] {{ flex: 1; accent-color: #0B4F9C; cursor: pointer; }}
-  .step-lbl {{
-    font-size: 12px; color: #647084; font-variant-numeric: tabular-nums; min-width: 68px; text-align: right;
-  }}
-</style>
-</head>
-<body>
-  <div class="head">
-    <span class="title" id="race-title"></span>
-    <span class="date-badge" id="race-date"></span>
-  </div>
-  <div class="stage" id="race-stage"></div>
-  <div class="controls">
-    <button type="button" class="play" id="btn-play">&#9654; Play</button>
-    <button type="button" id="btn-reset">&#8634; Restart</button>
-    <input type="range" id="race-slider" min="0" value="0" step="1" aria-label="Medal race date">
-    <span class="step-lbl" id="race-step"></span>
-  </div>
-<script>
-(() => {{
-  const DATA = {payload_json};
-  const frames = DATA.frames;
-  const maxVal = Math.max(1, DATA.maxVal);
-  const rowH = DATA.rowH;
-  const stage = document.getElementById("race-stage");
-  const titleEl = document.getElementById("race-title");
-  const dateEl = document.getElementById("race-date");
-  const stepEl = document.getElementById("race-step");
-  const slider = document.getElementById("race-slider");
-  const btnPlay = document.getElementById("btn-play");
-  const btnReset = document.getElementById("btn-reset");
+    # Pre-render frame 0 directly in HTML so initial paint never appears blank
+    first_frame = frames[0]
+    bar_rows_html = []
+    for rank, item in enumerate(first_frame["rows"]):
+        cname = str(item["country"])
+        cval = int(item["value"])
+        pct = max(0.0, (cval / max_val) * 100.0)
+        color = html.escape(color_map.get(cname, "#0B4F9C"), quote=True)
+        cname_esc = html.escape(cname, quote=True)
+        bar_rows_html.append(
+            f'<div class="p24-race-row" data-country="{cname_esc}" '
+            f'style="transform:translateY({rank * row_h}px);">'
+            f'<div class="p24-race-cname">{cname_esc}</div>'
+            f'<div class="p24-race-track">'
+            f'<div class="p24-race-fill" style="width:{pct:.2f}%;background:{color};"></div>'
+            f'</div>'
+            f'<div class="p24-race-cval">{cval:,}</div>'
+            f'</div>'
+        )
 
-  titleEl.textContent = DATA.title;
-  slider.max = String(Math.max(0, frames.length - 1));
+    max_step = max(0, len(frames) - 1)
+    return (
+        f'<div class="p24-race-root" data-race="{payload_attr}">'
+        f'<div class="p24-race-head">'
+        f'<span class="p24-race-title">{html.escape(title)}</span>'
+        f'<span class="p24-race-date">{html.escape(first_frame["date"])}</span>'
+        f'</div>'
+        f'<div class="p24-race-stage" style="height:{chart_h}px;">{"".join(bar_rows_html)}</div>'
+        f'<div class="p24-race-controls">'
+        f'<button type="button" class="p24-race-btn p24-race-play">&#9654; Play</button>'
+        f'<button type="button" class="p24-race-btn p24-race-reset">&#8634; Restart</button>'
+        f'<input type="range" class="p24-race-slider" min="0" max="{max_step}" value="0" step="1" aria-label="Medal race date">'
+        f'<span class="p24-race-step">Day 1/{len(frames)}</span>'
+        f'</div>'
+        f'</div>'
+    )
 
-  const rowEls = {{}};
-  DATA.countries.forEach((c, i) => {{
-    const row = document.createElement("div");
-    row.className = "bar-row";
-    row.style.transform = `translateY(${{i * rowH}}px)`;
-    const lbl = document.createElement("div");
-    lbl.className = "cname";
-    lbl.textContent = c;
-    const track = document.createElement("div");
-    track.className = "track";
-    const fill = document.createElement("div");
-    fill.className = "fill";
-    fill.style.background = DATA.colors[c] || "#0B4F9C";
-    fill.style.width = "0%";
-    track.appendChild(fill);
-    const val = document.createElement("div");
-    val.className = "cval";
-    val.textContent = "0";
-    row.appendChild(lbl);
-    row.appendChild(track);
-    row.appendChild(val);
-    stage.appendChild(row);
-    rowEls[c] = {{ row, fill, val }};
-  }});
 
-  let idx = 0;
-  let timer = null;
+MEDAL_RACE_CSS = """
+.p24-race-root {
+  background: #FFFFFF;
+  border: 1px solid #E2E0D8;
+  border-radius: 6px;
+  padding: 16px 20px 14px 20px;
+  color: #172033;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+.p24-race-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 12px;
+}
+.p24-race-title {
+  font-size: 15px;
+  font-weight: 650;
+  color: #172033;
+}
+.p24-race-date {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0B4F9C;
+  background: #E9F0F8;
+  border: 1px solid #C2D4EB;
+  padding: 3px 10px;
+  border-radius: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.p24-race-stage {
+  position: relative;
+  width: 100%;
+}
+.p24-race-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.p24-race-cname {
+  width: 148px;
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #323C4F;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.p24-race-track {
+  flex: 1;
+  height: 22px;
+  background: #F0EFE9;
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+}
+.p24-race-fill {
+  height: 100%;
+  border-radius: 4px;
+  min-width: 2px;
+  transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.p24-race-cval {
+  width: 44px;
+  flex-shrink: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #172033;
+  font-variant-numeric: tabular-nums;
+}
+.p24-race-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #E2E0D8;
+}
+.p24-race-btn {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 5px;
+  border: 1px solid #CBC7BA;
+  background: #FFFFFF;
+  color: #172033;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.p24-race-btn:hover {
+  border-color: #0B4F9C;
+}
+.p24-race-play {
+  background: #0B4F9C;
+  border-color: #0B4F9C;
+  color: #FFFFFF;
+  min-width: 82px;
+}
+.p24-race-play:hover {
+  background: #093F7D;
+}
+.p24-race-slider {
+  flex: 1;
+  accent-color: #0B4F9C;
+  cursor: pointer;
+}
+.p24-race-step {
+  font-size: 12px;
+  color: #647084;
+  font-variant-numeric: tabular-nums;
+  min-width: 68px;
+  text-align: right;
+}
+"""
 
-  function renderFrame(i) {{
-    idx = Math.max(0, Math.min(frames.length - 1, i));
-    const f = frames[idx];
-    dateEl.textContent = f.date;
-    stepEl.textContent = `Day ${{idx + 1}}/${{frames.length}}`;
-    slider.value = String(idx);
-    f.rows.forEach((item, rank) => {{
-      const el = rowEls[item.country];
-      if (!el) return;
-      el.row.style.transform = `translateY(${{rank * rowH}}px)`;
-      const pct = Math.max(0, (item.value / maxVal) * 100);
-      el.fill.style.width = `${{pct.toFixed(2)}}%`;
-      el.val.textContent = item.value.toLocaleString();
-    }});
-  }}
 
-  function stop() {{
-    if (timer !== null) {{
-      clearInterval(timer);
-      timer = null;
-    }}
-    btnPlay.innerHTML = "&#9654; Play";
-  }}
+MEDAL_RACE_JS = """
+(() => {
+  const host = element;
+  let currentRoot = null;
+  let activeTimer = null;
 
-  function play() {{
-    if (timer !== null) {{ stop(); return; }}
-    if (idx >= frames.length - 1) idx = 0;
-    renderFrame(idx);
-    btnPlay.innerHTML = "&#10074;&#10074; Pause";
-    timer = setInterval(() => {{
-      if (idx >= frames.length - 1) {{
+  function stopTimer() {
+    if (activeTimer !== null) {
+      clearInterval(activeTimer);
+      activeTimer = null;
+    }
+  }
+
+  function bindRace(root) {
+    if (!root || root === currentRoot) return;
+    stopTimer();
+    currentRoot = root;
+    const raw = root.getAttribute("data-race");
+    if (!raw) return;
+    let DATA;
+    try {
+      DATA = JSON.parse(raw);
+    } catch (_err) {
+      return;
+    }
+    const frames = DATA.frames || [];
+    if (!frames.length) return;
+    const maxVal = Math.max(1, DATA.maxVal || 1);
+    const rowH = DATA.rowH || 34;
+
+    const dateEl = root.querySelector(".p24-race-date");
+    const stepEl = root.querySelector(".p24-race-step");
+    const slider = root.querySelector(".p24-race-slider");
+    const btnPlay = root.querySelector(".p24-race-play");
+    const btnReset = root.querySelector(".p24-race-reset");
+    const rowEls = {};
+    root.querySelectorAll(".p24-race-row").forEach((row) => {
+      const c = row.getAttribute("data-country");
+      if (!c) return;
+      rowEls[c] = {
+        row,
+        fill: row.querySelector(".p24-race-fill"),
+        val: row.querySelector(".p24-race-cval"),
+      };
+    });
+
+    let idx = 0;
+
+    function renderFrame(i) {
+      idx = Math.max(0, Math.min(frames.length - 1, i));
+      const f = frames[idx];
+      if (dateEl) dateEl.textContent = f.date;
+      if (stepEl) stepEl.textContent = `Day ${idx + 1}/${frames.length}`;
+      if (slider) slider.value = String(idx);
+      (f.rows || []).forEach((item, rank) => {
+        const el = rowEls[item.country];
+        if (!el) return;
+        el.row.style.transform = `translateY(${rank * rowH}px)`;
+        const pct = Math.max(0, (item.value / maxVal) * 100);
+        if (el.fill) el.fill.style.width = `${pct.toFixed(2)}%`;
+        if (el.val) el.val.textContent = Number(item.value).toLocaleString();
+      });
+    }
+
+    function stop() {
+      stopTimer();
+      if (btnPlay) btnPlay.innerHTML = "&#9654; Play";
+    }
+
+    function play() {
+      if (activeTimer !== null) {
         stop();
         return;
-      }}
-      renderFrame(idx + 1);
-    }}, 520);
-  }}
+      }
+      if (idx >= frames.length - 1) idx = 0;
+      renderFrame(idx);
+      if (btnPlay) btnPlay.innerHTML = "&#10074;&#10074; Pause";
+      activeTimer = setInterval(() => {
+        if (!document.body.contains(root)) {
+          stopTimer();
+          return;
+        }
+        if (idx >= frames.length - 1) {
+          stop();
+          return;
+        }
+        renderFrame(idx + 1);
+      }, 520);
+    }
 
-  btnPlay.addEventListener("click", play);
-  btnReset.addEventListener("click", () => {{ stop(); renderFrame(0); }});
-  slider.addEventListener("input", () => {{ stop(); renderFrame(parseInt(slider.value, 10) || 0); }});
+    if (btnPlay) btnPlay.addEventListener("click", play);
+    if (btnReset) btnReset.addEventListener("click", () => { stop(); renderFrame(0); });
+    if (slider) slider.addEventListener("input", () => { stop(); renderFrame(parseInt(slider.value, 10) || 0); });
+  }
 
-  renderFrame(0);
-}})();
-</script>
-</body>
-</html>"""
-
-    escaped = html.escape(srcdoc, quote=True)
-    return (
-        f'<div style="border:1px solid #E2E0D8;border-radius:6px;overflow:hidden;background:#FFFFFF;">'
-        f'<iframe srcdoc="{escaped}" title="Daily Cumulative Medal Race" '
-        f'style="width:100%;height:{iframe_h}px;border:0;display:block;background:#FFFFFF;" '
-        f'sandbox="allow-scripts"></iframe></div>'
-    )
+  bindRace(host.querySelector(".p24-race-root"));
+  const observer = new MutationObserver(() => {
+    const nextRoot = host.querySelector(".p24-race-root");
+    if (nextRoot !== currentRoot) bindRace(nextRoot);
+  });
+  observer.observe(host, { childList: true, subtree: true });
+})();
+"""

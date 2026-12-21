@@ -293,6 +293,88 @@ def _predict_medals(
     return cards_html, shap_fig, event_id
 
 
+TWIN_POOL_CHOICES = [
+    ("All History 1896-2024 (85k+)", "all_history"),
+    ("Olympic Medallists (1896-2024)", "medallists"),
+    ("Paris 2024 (316 Rugby 7s)", "paris2024"),
+]
+
+
+def _twin_scope_note(pool: str, archetype_bundle: dict[str, Any] | None = None) -> str:
+    if pool == "paris2024":
+        bundle_note = str(archetype_bundle.get("twins_scope_note", "")) if archetype_bundle else ""
+        text = bundle_note or "Paris 2024 dataset reports non-zero height and weight for 316 athletes, all in Ball/Court Team (Rugby Sevens)."
+    elif pool == "medallists":
+        text = "Searching 13,697 Olympic medallists across all 10 sport families (1896-2024, non-zero height and weight)."
+    else:
+        text = "Searching 85,458 deduplicated Summer Olympians across all 10 sport families (1896-2024, Tokyo 2020 omitted from Kaggle history)."
+    return f'<div class="p24-callout" style="margin-bottom:12px;"><strong>Pool scope:</strong> {html.escape(text)}</div>'
+
+
+def _lookup_paris_row(twins_df: pd.DataFrame | None, name: str) -> dict[str, Any] | None:
+    if not isinstance(twins_df, pd.DataFrame) or twins_df.empty or "name" not in twins_df.columns:
+        return None
+    hit = twins_df[twins_df["name"].astype(str) == str(name)]
+    if hit.empty:
+        return None
+    return hit.iloc[0].to_dict()
+
+
+def _find_twins_html(
+    archetype_bundle: dict[str, Any] | None,
+    age: float,
+    height_cm: float,
+    weight_kg: float,
+    sex_code: str,
+    pool: str = "all_history",
+) -> str:
+    """Query fast vectorized historical Twin Finder and render 3 athlete profile cards."""
+    paris_df = archetype_bundle.get("paris_twins_df") if archetype_bundle else None
+    try:
+        from src.ml.historical_twins import find_twins_by_pool
+
+        matches = find_twins_by_pool(
+            age=float(age),
+            height_cm=float(height_cm),
+            weight_kg=float(weight_kg),
+            sex=sex_code,
+            pool=pool,
+            k=3,
+        )
+    except Exception as exc:
+        return f'<div class="p24-empty-card">Could not query twin pool ({html.escape(pool)}): {html.escape(str(exc))}</div>'
+
+    if not matches:
+        return '<div class="p24-empty-card">No matching Olympians found for the selected pool.</div>'
+
+    cards = []
+    for item in matches:
+        yr = int(item.get("year") or 0)
+        fam = str(item.get("sport_family") or "Unknown")
+        disc = str(item.get("primary_discipline") or fam)
+        dist = float(item.get("distance") or 0.0)
+        n_med = int(item.get("n_medals") or 0)
+        source = str(item.get("source") or "")
+        subtitle = f"Year: {yr} | Family: {fam} | Medals: {n_med} | Distance: {dist:.2f}"
+
+        row_dict: dict[str, Any]
+        if source == "paris2024":
+            enriched = _lookup_paris_row(paris_df, str(item.get("name", "")))
+            row_dict = enriched if enriched is not None else dict(item)
+        else:
+            row_dict = dict(item)
+            row_dict["country"] = f"Summer Olympics {yr}"
+            row_dict["disciplines_str"] = f"{disc} ({fam})"
+            row_dict["events_str"] = f"{yr} edition ({fam})"
+            row_dict["coach"] = "Not recorded in historical feed"
+            row_dict["gold"] = 0
+            row_dict["silver"] = 0
+            row_dict["bronze"] = 0
+            row_dict["n_medals"] = n_med
+        cards.append(render_athlete_card(row_dict, subtitle_note=subtitle))
+    return f'<div class="athlete-card-grid">{"".join(cards)}</div>'
+
+
 def _predict_sport_dna(
     archetype_bundle: dict[str, Any] | None,
     logger: Any | None,
@@ -300,10 +382,11 @@ def _predict_sport_dna(
     height_cm: float,
     weight_kg: float,
     sex: str,
-) -> tuple[str, str, Any, Any, str, str]:
+    pool: str = "all_history",
+) -> tuple[str, str, Any, Any, str, str, str]:
     if not archetype_bundle or "model" not in archetype_bundle:
         empty_note = '<div class="p24-empty-card">Sport DNA model bundle is not loaded yet.</div>'
-        return empty_note, empty_note, make_physical_radar(None, None), make_shap_waterfall(None, None), empty_note, ""
+        return empty_note, empty_note, make_physical_radar(None, None), make_shap_waterfall(None, None), _twin_scope_note(pool, archetype_bundle), empty_note, ""
 
     t0 = time.perf_counter()
     bmi, ponderal = _compute_bmi_ponderal(height_cm, weight_kg)
@@ -366,28 +449,9 @@ def _predict_sport_dna(
     )
     shap_fig = make_shap_waterfall(base_val, contribs, title=f"Drivers for {top_family}")
 
-    # Nearest Paris 2024 Olympian Twins
-    twins_html = '<div class="p24-empty-card">Olympian twin index is unavailable.</div>'
-    nn_scaler = archetype_bundle.get("nn_scaler")
-    nn_index = archetype_bundle.get("nn_index")
-    twins_df = archetype_bundle.get("paris_twins_df")
-    if nn_scaler is not None and nn_index is not None and isinstance(twins_df, pd.DataFrame) and not twins_df.empty:
-        try:
-            nn_cols = list(
-                archetype_bundle.get("nn_feature_cols")
-                or getattr(nn_scaler, "feature_names_in_", ["age", "height_cm", "weight_kg", "bmi", "ponderal_index", "sex_num"])
-            )
-            nn_vec = pd.DataFrame([{c: raw_map.get(c, 0.0) for c in nn_cols}])
-            nn_in = nn_vec if hasattr(nn_scaler, "feature_names_in_") else nn_vec.to_numpy(dtype=float)
-            scaled = nn_scaler.transform(nn_in)
-            distances, indices = nn_index.kneighbors(scaled, n_neighbors=min(3, len(twins_df)))
-            cards = []
-            for dist, idx in zip(distances[0], indices[0], strict=True):
-                twin_row = twins_df.iloc[int(idx)].to_dict()
-                cards.append(render_athlete_card(twin_row, subtitle_note=f"Profile distance: {float(dist):.2f}"))
-            twins_html = f'<div class="athlete-card-grid">{"".join(cards)}</div>'
-        except Exception as exc:
-            twins_html = f'<div class="p24-empty-card">Could not query twin index: {html.escape(str(exc))}</div>'
+    # Nearest Olympian Twins from selected pool (default: all_history 1896-2024)
+    twins_html = _find_twins_html(archetype_bundle, age, height_cm, weight_kg, sex_code, pool=pool)
+    scope_html = _twin_scope_note(pool, archetype_bundle)
 
     latency_ms = (time.perf_counter() - t0) * 1000.0
     event_id = ""
@@ -396,7 +460,7 @@ def _predict_sport_dna(
             event_id = logger.log_prediction(
                 model_name=str(archetype_bundle.get("model_name", "archetype_model")),
                 model_version=str(archetype_bundle.get("model_version", "v1")),
-                inputs={"age": age, "height_cm": height_cm, "weight_kg": weight_kg, "sex": sex_code},
+                inputs={"age": age, "height_cm": height_cm, "weight_kg": weight_kg, "sex": sex_code, "pool": pool},
                 prediction={"top_family": top_family, "top_prob": round(float(probs[top_idx]), 4)},
                 latency_ms=latency_ms,
             )
@@ -410,7 +474,7 @@ def _predict_sport_dna(
         f"<strong>Top Match:</strong> {html.escape(top_family)} ({float(probs[top_idx]) * 100:.1f}%)"
         f"</div>"
     )
-    return render_sport_prob_bars(top3), note_html, radar_fig, shap_fig, twins_html, event_id
+    return render_sport_prob_bars(top3), note_html, radar_fig, shap_fig, scope_html, twins_html, event_id
 
 
 def _expects_string_sex(model: Any, bundle: dict[str, Any]) -> bool:
@@ -442,8 +506,8 @@ def build_ai_studio_tab(
     init_cards, init_shap, _ = _predict_medals(
         medals_bundle, lookup, noc_features_df, None, default_noc, d_ath, d_evt, d_disc, d_coach, d_fem, d_age, d_host
     )
-    init_probs, init_note, init_radar, init_dna_shap, init_twins, _ = _predict_sport_dna(
-        archetype_bundle, None, 23, 185, 78, "Male"
+    init_probs, init_note, init_radar, init_dna_shap, init_scope_html, init_twins, _ = _predict_sport_dna(
+        archetype_bundle, None, 23, 185, 78, "Male", pool="all_history"
     )
 
     with gr.Tabs():
@@ -495,7 +559,7 @@ def build_ai_studio_tab(
             gr.HTML(
                 value=render_section_head(
                     "Physical Profile Matcher",
-                    "Predicts top Olympic sport families and retrieves the 3 closest Paris 2024 Olympians with reported biometrics.",
+                    "Predicts top Olympic sport families and retrieves the 3 closest Olympians across 1896-2024 or Paris 2024.",
                 ),
                 elem_classes=["p24-bare-html"],
             )
@@ -505,6 +569,7 @@ def build_ai_studio_tab(
                     dna_height = gr.Slider(140, 225, value=185, step=1, label="Height (cm)")
                     dna_weight = gr.Slider(38, 150, value=78, step=0.5, label="Weight (kg)")
                     dna_sex = gr.Radio(choices=["Male", "Female"], value="Male", label="Sex")
+                    dna_pool = gr.Radio(choices=TWIN_POOL_CHOICES, value="all_history", label="Twin Search Pool")
                     dna_btn = gr.Button("Find Sport DNA & Twins", variant="primary")
                 with gr.Column(scale=8):
                     dna_note = gr.HTML(value=init_note, elem_classes=["p24-bare-html"])
@@ -516,15 +581,10 @@ def build_ai_studio_tab(
                     dna_shap = gr.Plot(value=init_dna_shap, show_label=False)
 
             gr.HTML(
-                value=render_section_head("Closest Paris 2024 Olympian Twins"),
+                value=render_section_head("Closest Olympian Twins"),
                 elem_classes=["p24-bare-html"],
             )
-            scope_note = str(archetype_bundle.get("twins_scope_note", "")) if archetype_bundle else ""
-            if scope_note:
-                gr.HTML(
-                    value=f'<div class="p24-callout" style="margin-bottom:12px;"><strong>Scope note:</strong> {html.escape(scope_note)}</div>',
-                    elem_classes=["p24-bare-html"],
-                )
+            dna_scope_note = gr.HTML(value=init_scope_html, elem_classes=["p24-bare-html"])
             dna_twins = gr.HTML(value=init_twins, elem_classes=["p24-bare-html"])
 
         with gr.Tab("Delegation Strategy Clusters"):
@@ -613,8 +673,15 @@ def build_ai_studio_tab(
             medals_bundle, lookup, noc_features_df, logger, code, ath, evt, disc, coach, fem, age, host
         )
 
-    def _on_predict_dna(age, height, weight, sex):
-        return _predict_sport_dna(archetype_bundle, logger, age, height, weight, sex)
+    def _on_predict_dna(age, height, weight, sex, pool):
+        return _predict_sport_dna(archetype_bundle, logger, age, height, weight, sex, pool=pool)
+
+    def _on_pool_change(age, height, weight, sex, pool):
+        sex_code = "M" if str(sex).lower().startswith("m") else "F"
+        return (
+            _twin_scope_note(pool, archetype_bundle),
+            _find_twins_html(archetype_bundle, age, height, weight, sex_code, pool=pool),
+        )
 
     def _on_feedback(event_id: str, comment: str, helpful: bool) -> str:
         if logger is None:
@@ -639,8 +706,13 @@ def build_ai_studio_tab(
     )
     dna_btn.click(
         fn=_on_predict_dna,
-        inputs=[dna_age, dna_height, dna_weight, dna_sex],
-        outputs=[dna_probs, dna_note, dna_radar, dna_shap, dna_twins, last_event_id],
+        inputs=[dna_age, dna_height, dna_weight, dna_sex, dna_pool],
+        outputs=[dna_probs, dna_note, dna_radar, dna_shap, dna_scope_note, dna_twins, last_event_id],
+    )
+    dna_pool.change(
+        fn=_on_pool_change,
+        inputs=[dna_age, dna_height, dna_weight, dna_sex, dna_pool],
+        outputs=[dna_scope_note, dna_twins],
     )
     fb_helpful.click(
         fn=lambda eid, cmt: _on_feedback(eid, cmt, True),

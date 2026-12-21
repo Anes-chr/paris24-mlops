@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 from typing import Any
 
 import gradio as gr
@@ -9,6 +10,39 @@ import pandas as pd
 
 from src.ui.charts import make_age_distribution, make_gender_parity_bar
 from src.ui.components import render_athlete_card, render_section_head
+
+
+def _render_female_share_milestones(history_editions_df: pd.DataFrame | None) -> str:
+    if history_editions_df is None or history_editions_df.empty or "female_share" not in history_editions_df.columns:
+        return ""
+    milestones = [1896, 1960, 2000, 2016, 2024]
+    cards = []
+    for yr in milestones:
+        row = history_editions_df[pd.to_numeric(history_editions_df["year"], errors="coerce") == yr]
+        if row.empty:
+            continue
+        pct = float(pd.to_numeric(row["female_share"].iloc[0], errors="coerce") or 0.0) * 100.0
+        city = str(row["city"].iloc[0]) if "city" in row.columns else ""
+        cards.append((f"{yr} {city}".strip(), f"{pct:.1f}%", "Female athletes"))
+    if not cards:
+        return ""
+    # Reuse compact 5-column KPI grid directly
+    html_cards = []
+    for label, value, sub in cards:
+        html_cards.append(
+            f'<div class="kpi-card" style="padding:10px 14px;">'
+            f'<p class="kpi-label">{html.escape(label)}</p>'
+            f'<p class="kpi-value" style="font-size:21px;">{html.escape(value)}</p>'
+            f'<p class="kpi-sub">{html.escape(sub)}</p>'
+            f"</div>"
+        )
+    return (
+        render_section_head(
+            "Historical Female Participation Milestones",
+            "Long-run share of female Summer Olympians from the 1896-2024 dataset.",
+        )
+        + f'<div class="kpi-grid">{"".join(html_cards)}</div>'
+    )
 
 
 def _render_cards_grid(df: pd.DataFrame, limit: int = 6) -> str:
@@ -79,7 +113,10 @@ def filter_athletes_by_query(
     return df
 
 
-def build_athletes_tab(athletes_df: pd.DataFrame) -> dict[str, Any]:
+def build_athletes_tab(
+    athletes_df: pd.DataFrame,
+    history_editions_df: pd.DataFrame | None = None,
+) -> dict[str, Any]:
     """Mount Tab 3 components and return handles for reactive updates."""
     gr.HTML(
         value=render_section_head(
@@ -123,6 +160,10 @@ def build_athletes_tab(athletes_df: pd.DataFrame) -> dict[str, Any]:
             age_plot = gr.Plot(value=make_age_distribution(athletes_df), show_label=False)
         with gr.Column(scale=6):
             parity_plot = gr.Plot(value=make_gender_parity_bar(athletes_df), show_label=False)
+
+    milestones_html = _render_female_share_milestones(history_editions_df)
+    if milestones_html:
+        gr.HTML(value=milestones_html, elem_classes=["p24-bare-html"])
 
     gr.HTML(
         value=render_section_head("Roster Explorer (up to 120 rows shown)"),

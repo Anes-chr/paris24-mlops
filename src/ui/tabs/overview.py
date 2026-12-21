@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 from typing import Any
 
 import gradio as gr
@@ -11,7 +12,53 @@ from src.ui.charts import (
     make_medal_donut,
     make_top_standings_bar,
 )
-from src.ui.components import render_animated_medal_race, render_kpi_strip, render_section_head
+from src.ui.components import (
+    MEDAL_RACE_CSS,
+    MEDAL_RACE_JS,
+    render_animated_medal_race,
+    render_kpi_strip,
+    render_section_head,
+)
+
+
+def render_history_context_strip(
+    history_noc_editions_df: pd.DataFrame | None,
+    selected_nocs: list[str] | None = None,
+) -> str:
+    """Render a compact 1-line 1896-2024 historical context bar under the KPI strip."""
+    if history_noc_editions_df is None or history_noc_editions_df.empty:
+        return ""
+    df = history_noc_editions_df.copy()
+    df["total"] = pd.to_numeric(df["total"], errors="coerce").fillna(0).astype(int)
+    df["year"] = pd.to_numeric(df["year"], errors="coerce").fillna(0).astype(int)
+
+    if selected_nocs and "country_code" in df.columns:
+        sub = df[df["country_code"].astype(str).isin(selected_nocs)]
+        if sub.empty:
+            text = "No 1896-2024 historical records found for the selected NOC filter (Tokyo 2020 omitted from Kaggle history)."
+        else:
+            parts = []
+            for code in selected_nocs[:4]:
+                c_df = sub[sub["country_code"].astype(str) == str(code)]
+                if not c_df.empty:
+                    med = int(c_df["total"].sum())
+                    eds = int(c_df["year"].nunique())
+                    parts.append(f"{code}: {med:,} medals across {eds} editions")
+            if len(selected_nocs) > 4:
+                parts.append(f"+{len(selected_nocs) - 4} more NOCs")
+            text = " | ".join(parts) + " (1896-2024, excl. Tokyo 2020)."
+    else:
+        n_ed = int(df["year"].nunique())
+        total_hist = int(df["total"].sum())
+        text = (
+            f"{n_ed} Summer editions (1896-2024, incl. 1906), "
+            f"{total_hist:,} deduplicated medals awarded. Tokyo 2020 omitted from Kaggle history."
+        )
+    return (
+        '<div class="p24-callout" style="margin:-4px 0 14px 0;padding:8px 14px;font-size:12.5px;">'
+        f"<strong>1896-2024 context:</strong> {html.escape(text)}"
+        "</div>"
+    )
 
 
 def compute_overview_kpis(
@@ -107,10 +154,15 @@ def build_overview_tab(
     athletes_df: pd.DataFrame,
     medals_df: pd.DataFrame,
     medals_total_df: pd.DataFrame,
+    history_noc_editions_df: pd.DataFrame | None = None,
 ) -> dict[str, Any]:
     """Mount Tab 1 components and return output handles for global filtering."""
     kpis = compute_overview_kpis(athletes_df, medals_df, medals_total_df)
     kpi_html = gr.HTML(value=render_kpi_strip(kpis), elem_classes=["p24-bare-html"])
+    history_strip = gr.HTML(
+        value=render_history_context_strip(history_noc_editions_df, None),
+        elem_classes=["p24-bare-html"],
+    )
 
     with gr.Row():
         with gr.Column(scale=5):
@@ -125,7 +177,12 @@ def build_overview_tab(
         ),
         elem_classes=["p24-bare-html"],
     )
-    race_plot = gr.HTML(value=render_animated_medal_race(medals_df, top_n=10), elem_classes=["p24-bare-html"])
+    race_plot = gr.HTML(
+        value=render_animated_medal_race(medals_df, top_n=10),
+        css_template=MEDAL_RACE_CSS,
+        js_on_load=MEDAL_RACE_JS,
+        elem_classes=["p24-bare-html"],
+    )
 
     gr.HTML(
         value=render_section_head("Leading Delegations"),
@@ -141,6 +198,7 @@ def build_overview_tab(
 
     return {
         "kpi_html": kpi_html,
+        "history_strip": history_strip,
         "donut_plot": donut_plot,
         "standings_plot": standings_plot,
         "race_plot": race_plot,
@@ -152,11 +210,14 @@ def refresh_overview_tab(
     athletes_df: pd.DataFrame,
     medals_df: pd.DataFrame,
     medals_total_df: pd.DataFrame,
+    history_noc_editions_df: pd.DataFrame | None = None,
+    selected_nocs: list[str] | None = None,
 ) -> tuple[Any, ...]:
     """Recompute all Tab 1 outputs from filtered dataframes."""
     kpis = compute_overview_kpis(athletes_df, medals_df, medals_total_df)
     return (
         render_kpi_strip(kpis),
+        render_history_context_strip(history_noc_editions_df, selected_nocs),
         make_medal_donut(medals_df),
         make_top_standings_bar(medals_total_df, top_n=10),
         render_animated_medal_race(medals_df, top_n=10),

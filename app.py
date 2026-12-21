@@ -14,6 +14,7 @@ from src.ui.components import render_masthead
 from src.ui.tabs.ai_studio import build_ai_studio_tab
 from src.ui.tabs.athletes import build_athletes_tab, refresh_athletes_tab
 from src.ui.tabs.global_view import build_global_tab, refresh_global_tab
+from src.ui.tabs.history import build_history_tab, refresh_history_tab
 from src.ui.tabs.mlops_health import build_mlops_tab
 from src.ui.tabs.overview import build_overview_tab, refresh_overview_tab
 from src.ui.tabs.schedule import build_schedule_tab, refresh_schedule_tab
@@ -159,6 +160,9 @@ def load_assets() -> dict[str, Any]:
     schedules = _load_parquet(PROCESSED_DIR / "schedules.parquet")
     venues = _load_parquet(PROCESSED_DIR / "venues.parquet")
     noc_features = _load_parquet(PROCESSED_DIR / "noc_features.parquet")
+    history_editions = _load_parquet(PROCESSED_DIR / "history_editions.parquet")
+    history_noc_editions = _load_parquet(PROCESSED_DIR / "history_noc_editions.parquet")
+    history_sport_trends = _load_parquet(PROCESSED_DIR / "history_sport_trends.parquet")
 
     # Ensure medals_total has total, n_athletes, and medals_per_10_athletes ready on initial load
     if not medals_total.empty:
@@ -179,6 +183,9 @@ def load_assets() -> dict[str, Any]:
         "schedules": schedules,
         "venues": venues,
         "noc_features": noc_features,
+        "history_editions": history_editions,
+        "history_noc_editions": history_noc_editions,
+        "history_sport_trends": history_sport_trends,
         "medals_bundle": _load_joblib(MODELS_DIR / "medals_bundle.joblib"),
         "archetype_bundle": _load_joblib(MODELS_DIR / "archetype_bundle.joblib"),
         "clusters_bundle": _load_joblib(MODELS_DIR / "clusters_bundle.joblib"),
@@ -205,6 +212,9 @@ def build_app(assets: dict[str, Any] | None = None) -> gr.Blocks:
     schedules_df: pd.DataFrame = data["schedules"]
     venues_df: pd.DataFrame = data["venues"]
     noc_features_df: pd.DataFrame = data["noc_features"]
+    history_editions_df: pd.DataFrame = data.get("history_editions", pd.DataFrame())
+    history_noc_editions_df: pd.DataFrame = data.get("history_noc_editions", pd.DataFrame())
+    history_sport_trends_df: pd.DataFrame = data.get("history_sport_trends", pd.DataFrame())
     medals_bundle = data["medals_bundle"]
     archetype_bundle = data["archetype_bundle"]
     clusters_bundle = data["clusters_bundle"]
@@ -263,13 +273,15 @@ def build_app(assets: dict[str, Any] | None = None) -> gr.Blocks:
 
         with gr.Tabs():
             with gr.Tab("Overview & KPIs"):
-                ov = build_overview_tab(athletes_df, medals_df, medals_total_df)
+                ov = build_overview_tab(athletes_df, medals_df, medals_total_df, history_noc_editions_df)
             with gr.Tab("Global & Continental"):
-                gv = build_global_tab(medals_df, medals_total_df)
+                gv = build_global_tab(medals_df, medals_total_df, history_noc_editions_df)
             with gr.Tab("Athletes"):
-                at = build_athletes_tab(athletes_df)
+                at = build_athletes_tab(athletes_df, history_editions_df)
             with gr.Tab("Schedule & Venues"):
                 sc = build_schedule_tab(schedules_df, venues_df)
+            with gr.Tab("Historical Trends"):
+                hi = build_history_tab(history_editions_df, history_noc_editions_df, history_sport_trends_df)
             with gr.Tab("AI Studio"):
                 build_ai_studio_tab(
                     medals_bundle=medals_bundle,
@@ -305,11 +317,12 @@ def build_app(assets: dict[str, Any] | None = None) -> gr.Blocks:
             elem_classes=["p24-bare-html"],
         )
 
-        # Reactive handler updating Tabs 1-4 together
+        # Reactive handler updating analytical tabs together
         def _sync_analytical_tabs(
             nocs,
             sports,
             medals_sel,
+            map_scope,
             map_metric,
             hierarchy_type,
             compare_by,
@@ -319,16 +332,29 @@ def build_app(assets: dict[str, Any] | None = None) -> gr.Blocks:
             venue_zoom,
             sched_date,
             sched_venues,
+            hist_growth_metric,
+            hist_sport_family,
+            hist_body_metric,
         ):
             f_ath, f_med, f_tot, f_sched, f_ven = apply_global_filters(
                 athletes_df, medals_df, medals_total_df, schedules_df, venues_df,
                 nocs, sports, medals_sel,
             )
-            ov_out = refresh_overview_tab(f_ath, f_med, f_tot)
-            gv_out = refresh_global_tab(f_med, f_tot, map_metric, hierarchy_type, compare_by)
+            ov_out = refresh_overview_tab(f_ath, f_med, f_tot, history_noc_editions_df, nocs)
+            gv_out = refresh_global_tab(
+                f_med, f_tot, map_metric, hierarchy_type, compare_by,
+                scope=map_scope,
+                history_noc_editions_df=history_noc_editions_df,
+                selected_nocs=nocs,
+                selected_medals=medals_sel,
+            )
             at_out = refresh_athletes_tab(f_ath, ath_query, ath_med_only, ath_max_cards)
             sc_out = refresh_schedule_tab(f_sched, f_ven, venue_zoom, sched_date, sched_venues)
-            return ov_out + gv_out + at_out + sc_out
+            hi_out = refresh_history_tab(
+                history_editions_df, history_noc_editions_df, history_sport_trends_df,
+                nocs, hist_growth_metric, hist_sport_family, hist_body_metric,
+            )
+            return ov_out + gv_out + at_out + sc_out + hi_out
 
         def _reset_filters():
             return [], [], ["Gold", "Silver", "Bronze"]
@@ -337,6 +363,7 @@ def build_app(assets: dict[str, Any] | None = None) -> gr.Blocks:
             noc_filter,
             sport_filter,
             medal_filter,
+            gv["scope_radio"],
             gv["metric_radio"],
             gv["hierarchy_radio"],
             gv["compare_radio"],
@@ -346,9 +373,13 @@ def build_app(assets: dict[str, Any] | None = None) -> gr.Blocks:
             sc["zoom_radio"],
             sc["date_dropdown"],
             sc["venue_dropdown"],
+            hi["growth_radio"],
+            hi["sport_family_dd"],
+            hi["body_metric_radio"],
         ]
         all_filter_outputs = [
             ov["kpi_html"],
+            ov["history_strip"],
             ov["donut_plot"],
             ov["standings_plot"],
             ov["race_plot"],
@@ -363,20 +394,39 @@ def build_app(assets: dict[str, Any] | None = None) -> gr.Blocks:
             sc["venue_map"],
             sc["gantt_plot"],
             sc["schedule_tbl"],
+            hi["kpis_html"],
+            hi["growth_plot"],
+            hi["trajectory_plot"],
+            hi["body_plot"],
+            hi["leaders_table"],
         ]
 
         for comp in (noc_filter, sport_filter, medal_filter):
             comp.change(fn=_sync_analytical_tabs, inputs=all_filter_inputs, outputs=all_filter_outputs)
 
         # Local tab controls also respect active global filters
-        for comp in (gv["metric_radio"], gv["hierarchy_radio"], gv["compare_radio"]):
+        for comp in (gv["scope_radio"], gv["metric_radio"], gv["hierarchy_radio"], gv["compare_radio"]):
             comp.change(
-                fn=lambda nocs, sports, msel, m, h, g: refresh_global_tab(
+                fn=lambda nocs, sports, msel, sc_mode, m, h, g: refresh_global_tab(
                     *apply_global_filters(athletes_df, medals_df, medals_total_df, schedules_df, venues_df, nocs, sports, msel)[1:3],
                     m, h, g,
+                    scope=sc_mode,
+                    history_noc_editions_df=history_noc_editions_df,
+                    selected_nocs=nocs,
+                    selected_medals=msel,
                 ),
-                inputs=[noc_filter, sport_filter, medal_filter, gv["metric_radio"], gv["hierarchy_radio"], gv["compare_radio"]],
+                inputs=[noc_filter, sport_filter, medal_filter, gv["scope_radio"], gv["metric_radio"], gv["hierarchy_radio"], gv["compare_radio"]],
                 outputs=[gv["choropleth_plot"], gv["hierarchy_plot"], gv["comparison_plot"]],
+            )
+
+        for comp in (hi["growth_radio"], hi["sport_family_dd"], hi["body_metric_radio"]):
+            comp.change(
+                fn=lambda nocs, gm, sf, bm: refresh_history_tab(
+                    history_editions_df, history_noc_editions_df, history_sport_trends_df,
+                    nocs, gm, sf, bm,
+                ),
+                inputs=[noc_filter, hi["growth_radio"], hi["sport_family_dd"], hi["body_metric_radio"]],
+                outputs=[hi["kpis_html"], hi["growth_plot"], hi["trajectory_plot"], hi["body_plot"], hi["leaders_table"]],
             )
 
         for comp in (at["search_box"], at["medallists_toggle"], at["max_cards"]):

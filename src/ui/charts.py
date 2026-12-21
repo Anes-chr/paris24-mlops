@@ -1042,3 +1042,215 @@ def make_drift_psi_bar(
     fig.update_xaxes(title="PSI", range=[0, x_max])
     fig.update_yaxes(title="", showgrid=False)
     return fig
+
+
+def make_history_growth_chart(
+    editions_df: pd.DataFrame | None,
+    metric: str = "n_athletes",
+) -> go.Figure:
+    """Build 1896-2024 Summer Olympics growth timeline with Tokyo 2020 gap marker."""
+    if editions_df is None or editions_df.empty:
+        return _empty_figure("Historical edition data is unavailable.", height=380)
+
+    metric_meta = {
+        "n_athletes": ("Athletes", "Competitors per edition"),
+        "n_events": ("Events", "Medal events per edition"),
+        "n_nocs": ("Countries (NOCs)", "Participating delegations"),
+        "total_medals": ("Total Medals", "Deduplicated medals awarded"),
+    }
+    col = metric if metric in editions_df.columns else "n_athletes"
+    label, subtitle = metric_meta.get(col, (col, col))
+
+    df = editions_df.copy()
+    df["year"] = pd.to_numeric(df["year"], errors="coerce")
+    df["_val"] = pd.to_numeric(df[col], errors="coerce")
+    df = df.dropna(subset=["year", "_val"]).sort_values("year")
+    if df.empty:
+        return _empty_figure("No valid edition rows for selected metric.", height=380)
+
+    city_vals = df["city"].fillna("").astype(str).tolist() if "city" in df.columns else [""] * len(df)
+
+    fig = go.Figure(
+        go.Scatter(
+            x=df["year"],
+            y=df["_val"],
+            mode="lines+markers",
+            fill="tozeroy",
+            fillcolor="rgba(11, 79, 156, 0.08)",
+            line={"color": PALETTE["cobalt"], "width": 2.4},
+            marker={"size": 6, "color": PALETTE["cobalt"]},
+            customdata=city_vals,
+            hovertemplate="<b>%{x:.0f} %{customdata}</b><br>" + label + ": %{y:,.0f}<extra></extra>",
+            name=label,
+        )
+    )
+    fig.add_vline(
+        x=2020,
+        line_dash="dot",
+        line_color=PALETTE["bronze"],
+        line_width=1.4,
+    )
+    fig.add_annotation(
+        x=2020,
+        y=1.0,
+        xref="x",
+        yref="paper",
+        text="Tokyo 2020 omitted",
+        showarrow=False,
+        xanchor="right",
+        yanchor="bottom",
+        xshift=-4,
+        yshift=4,
+        font={"color": PALETTE["bronze"], "size": 10.5},
+    )
+    fig = _base_layout(fig, title=f"Summer Olympics Growth: {label} (1896-2024)", height=390)
+    fig.update_layout(showlegend=False, margin={"l": 56, "r": 24, "t": 62, "b": 44})
+    fig.update_xaxes(title="Edition Year", dtick=12)
+    fig.update_yaxes(title=subtitle)
+    return fig
+
+
+def make_history_gender_parity_chart(editions_df: pd.DataFrame | None) -> go.Figure:
+    """Build female participation share chart across Summer editions (1896-2024)."""
+    if editions_df is None or editions_df.empty or "female_share" not in editions_df.columns:
+        return _empty_figure("Historical gender parity data is unavailable.", height=370)
+
+    df = editions_df.copy()
+    df["year"] = pd.to_numeric(df["year"], errors="coerce")
+    df["_pct"] = pd.to_numeric(df["female_share"], errors="coerce") * 100.0
+    df = df.dropna(subset=["year", "_pct"]).sort_values("year")
+    if df.empty:
+        return _empty_figure("No valid female share records available.", height=370)
+
+    city_vals = df["city"].fillna("").astype(str).tolist() if "city" in df.columns else [""] * len(df)
+    fig = go.Figure()
+    fig.add_trace(
+        go.Scatter(
+            x=df["year"],
+            y=df["_pct"],
+            mode="lines+markers",
+            fill="tozeroy",
+            fillcolor="rgba(201, 154, 46, 0.12)",
+            line={"color": PALETTE["gold"], "width": 2.4},
+            marker={"size": 6, "color": PALETTE["gold"]},
+            customdata=city_vals,
+            hovertemplate="<b>%{x:.0f} %{customdata}</b><br>Female share: %{y:.1f}%<extra></extra>",
+            name="Female share",
+        )
+    )
+    fig.add_hline(
+        y=50.0,
+        line_dash="dash",
+        line_color=PALETTE["ink_muted"],
+        line_width=1.2,
+        annotation_text="50% parity",
+        annotation_position="top left",
+        annotation_font={"color": PALETTE["ink_muted"], "size": 10.5},
+    )
+    fig = _base_layout(fig, title="Female Athlete Share (1896-2024)", height=370)
+    fig.update_layout(showlegend=False, margin={"l": 56, "r": 24, "t": 54, "b": 44})
+    fig.update_xaxes(title="Edition Year", dtick=12)
+    fig.update_yaxes(title="Female Athletes (%)", range=[0, 58])
+    return fig
+
+
+def make_history_noc_trajectory(
+    noc_editions_df: pd.DataFrame | None,
+    selected_nocs: Sequence[str] | None = None,
+    top_n: int = 5,
+) -> go.Figure:
+    """Build per-edition medal trajectory lines for selected NOCs or top all-time powers."""
+    if noc_editions_df is None or noc_editions_df.empty:
+        return _empty_figure("Historical NOC medal data is unavailable.", height=400)
+
+    df = noc_editions_df.copy()
+    df["year"] = pd.to_numeric(df["year"], errors="coerce")
+    df["total"] = pd.to_numeric(df["total"], errors="coerce").fillna(0)
+    df = df.dropna(subset=["year", "country_code"])
+
+    chosen = [str(c) for c in (selected_nocs or []) if c]
+    if chosen:
+        sub = df[df["country_code"].astype(str).isin(chosen)].copy()
+        title = f"Medal Trajectory by Edition ({', '.join(chosen[:6])})"
+    else:
+        top_codes = (
+            df.groupby("country_code")["total"].sum().sort_values(ascending=False).head(top_n).index.tolist()
+        )
+        sub = df[df["country_code"].astype(str).isin(top_codes)].copy()
+        title = f"Medal Trajectory by Edition (Top {len(top_codes)} All-Time NOCs)"
+
+    if sub.empty:
+        return _empty_figure("No historical medal records match the selected NOC filter.", height=400)
+
+    if "country" in sub.columns:
+        sub["_label"] = sub["country_code"].astype(str) + " - " + sub["country"].fillna(sub["country_code"]).astype(str)
+    else:
+        sub["_label"] = sub["country_code"].astype(str)
+
+    sub = sub.sort_values(["_label", "year"])
+    colors = [PALETTE["cobalt"], PALETTE["gold"], "#1B6B4A", PALETTE["bronze"], "#6B4E71", "#4C7A9E", "#8D99AE"]
+
+    fig = px.line(
+        sub,
+        x="year",
+        y="total",
+        color="_label",
+        markers=True,
+        color_discrete_sequence=colors,
+        labels={"year": "Edition Year", "total": "Total Medals", "_label": "NOC"},
+    )
+    fig.add_vline(x=2020, line_dash="dot", line_color=PALETTE["silver"], line_width=1.2)
+    fig.update_traces(line={"width": 2.2}, marker={"size": 5.5})
+    fig = _base_layout(fig, title=title, height=410)
+    fig.update_layout(
+        margin={"l": 56, "r": 24, "t": 62, "b": 82},
+        legend={"orientation": "h", "yanchor": "top", "y": -0.22, "xanchor": "left", "x": 0.0, "title": {"text": ""}},
+    )
+    fig.update_xaxes(dtick=12)
+    return fig
+
+
+def make_history_sport_evolution(
+    sport_trends_df: pd.DataFrame | None,
+    sport_family: str = "Aquatics",
+    metric: str = "mean_height_cm",
+) -> go.Figure:
+    """Build historical body size or age trend chart for one sport family."""
+    if sport_trends_df is None or sport_trends_df.empty:
+        return _empty_figure("Historical sport trend data is unavailable.", height=380)
+
+    metric_meta = {
+        "mean_height_cm": ("Mean Height (cm)", "cm"),
+        "mean_weight_kg": ("Mean Weight (kg)", "kg"),
+        "mean_age": ("Mean Age (years)", "yrs"),
+    }
+    col = metric if metric in sport_trends_df.columns else "mean_height_cm"
+    label, unit = metric_meta.get(col, (col, ""))
+
+    df = sport_trends_df.copy()
+    if sport_family and "sport_family" in df.columns:
+        df = df[df["sport_family"].astype(str) == str(sport_family)]
+    df["year"] = pd.to_numeric(df["year"], errors="coerce")
+    df["_val"] = pd.to_numeric(df[col], errors="coerce")
+    df = df.dropna(subset=["year", "_val"]).sort_values("year")
+    if df.empty:
+        return _empty_figure(f"No historical records for {sport_family}.", height=380)
+
+    counts = df["n_athletes"].fillna(0).astype(int).tolist() if "n_athletes" in df.columns else [0] * len(df)
+    fig = go.Figure(
+        go.Scatter(
+            x=df["year"],
+            y=df["_val"],
+            mode="lines+markers",
+            line={"color": PALETTE["cobalt"], "width": 2.3},
+            marker={"size": 6, "color": PALETTE["cobalt"]},
+            customdata=counts,
+            hovertemplate="<b>%{x:.0f}</b><br>" + label + ": %{y:.1f} " + unit + "<br>Athletes (H/W): %{customdata:,}<extra></extra>",
+            name=sport_family,
+        )
+    )
+    fig = _base_layout(fig, title=f"{sport_family}: {label} Over Time", height=380)
+    fig.update_layout(showlegend=False, margin={"l": 56, "r": 24, "t": 54, "b": 44})
+    fig.update_xaxes(title="Edition Year", dtick=12)
+    fig.update_yaxes(title=label)
+    return fig

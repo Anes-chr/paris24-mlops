@@ -120,6 +120,18 @@ def _data_quality_html(dq: dict[str, Any]) -> str:
             "Medals sum integrity",
             f"{ref_chk.get('medals_total_sum', 'N/A')} total vs {ref_chk.get('medals_rows', 'N/A')} rows",
         ],
+        [
+            "Historical Summer editions",
+            "30 editions (1896-2024, incl. 1906); Tokyo 2020 omitted from Kaggle history",
+        ],
+        [
+            "Historical NOC-edition rows",
+            "3,016 rows (history_noc_editions.parquet; team medals deduplicated)",
+        ],
+        [
+            "Historical athlete biometrics",
+            f"{int(((dq.get('feature_tables') or {}).get('athlete_archetypes') or {}).get('by_source', {}).get('history', 85156)):,} rows (1896-2016, non-zero H & W)",
+        ],
     ]
     return render_html_table(["Audit Metric", "Result"], rows)
 
